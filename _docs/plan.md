@@ -217,10 +217,35 @@ Not now, but the MVP should not make these impossible:
 - More swarm algorithms: PSO, firefly, grey wolf — they share the Bat Algorithm's structure.
 - n-dimensional runs with a convergence-only view.
 
+## What the Bat Algorithm actually does (measured, task 4)
+
+Worth writing down, because it is the evidence the hybrid rests on and it was not what the
+literature's summary led us to expect. Measured over 25 seeds and 200 iterations per function.
+
+- **The swarm collapses fast and then stops.** Spread falls from 35% of the domain span to under
+  2% within roughly 25 iterations, and after that the run is essentially static: mean per-bat
+  movement is **0.01–0.03% of the span per iteration**, which on a 600px canvas is a fifth of a
+  pixel. Acceptance settles at under 2% of the population per iteration.
+- **This is structural, not a tuning failure.** A parameter sweep over walk scale, pulse rate
+  limit, loudness decay and population size moved the final values around but never the
+  stagnation: every configuration tried landed in the same 0.01–0.03% band. The cause is a closed
+  loop in the algorithm as specified — the local walk is scaled by loudness, loudness only decays
+  when a move is accepted, and nothing is accepted because the walk is coarser than the cluster
+  it is probing.
+- **On Rastrigin it barely beats random search** on an equal evaluation budget (18 of 25 seeds).
+  On Sphere, Rosenbrock, Ackley and Himmelblau it wins 24–25 of 25.
+- The stall is therefore reported as its own narrator phase (`bat-stall`) rather than dressed up
+  as a sweep with a zero in it. It is the hook for the hybrid: the swarm finds the right basin
+  and then cannot get to the bottom of it.
+
 ## Open questions
 
-- Tech stack — Phase 1.
-- Default parameter values for the Bat Algorithm: literature defaults (`α = γ = 0.9`) or values
-  tuned to look good on Rastrigin at a demo-friendly speed.
 - Whether the hybrid's Nelder-Mead refinement should also update the bat's velocity, or only its
   position.
+- ~~Tech stack~~ — decided in Phase 1, above.
+- ~~Bat Algorithm defaults~~ — decided by the sweep above. Literature values kept for `α`, `γ`,
+  the frequency range and the loudness, with `localWalkScale` set to 0.04, which was better than
+  0.08 on all five functions (Ackley 1.9e-2 vs 1.5e-1, Himmelblau 1.8e-3 vs 1.1e-2). Two
+  parameters exist that Yang's paper does not have — `localWalkScale` and `velocityLimit` — both
+  expressed as fractions of the domain span so that a parameter means the same thing whichever
+  function is loaded. The reasons are in the header comment of `src/core/bat.ts`.
