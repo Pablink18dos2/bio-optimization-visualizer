@@ -377,6 +377,12 @@ body {
   font-size: 12px;
 }
 
+.phase__hint {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
 .status {
   margin: 0;
   color: var(--text-secondary);
@@ -384,4 +390,30 @@ body {
 
 .status:empty {
   display: none;
+}
+
+/* --- Run summary --------------------------------------------------------- */
+
+.summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.summary[hidden] {
+  display: none;
+}
+
+.summary dt {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.summary dd {
+  margin: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }

@@ -139,6 +139,57 @@ export function mountApp(root: HTMLElement): void {
   const status = document.createElement("p");
   status.className = "status";
 
+  // The end-of-run summary. Hidden until there is a run to summarise, because an empty panel of
+  // dashes is worse than no panel.
+  const summary = document.createElement("dl");
+  summary.className = "summary";
+  summary.hidden = true;
+
+  function renderSummary(): void {
+    const state = optimizer.state;
+    if (!state.done) {
+      summary.hidden = true;
+      return;
+    }
+
+    const rows: Array<[string, string]> = [
+      ["Outcome", TERMINATION_MESSAGE[state.reason ?? ""] ?? "Finished."],
+      ["Steps", `${state.iteration} of ${algorithm.stepBudget()}`],
+      ["Evaluations", String(state.evaluations)],
+      ["Best value", formatValue(state.best.value)],
+      ["Gap to optimum", formatValue(state.best.value - benchmark.optimalValue)],
+      ["Best position", `(${state.best.x.toFixed(5)}, ${state.best.y.toFixed(5)})`],
+      [
+        "Nearest known optimum",
+        (() => {
+          let nearest = benchmark.optima[0];
+          let distance = Number.POSITIVE_INFINITY;
+          for (const candidate of benchmark.optima) {
+            const d = Math.hypot(candidate.x - state.best.x, candidate.y - state.best.y);
+            if (d < distance) {
+              distance = d;
+              nearest = candidate;
+            }
+          }
+          return nearest
+            ? `(${nearest.x.toFixed(3)}, ${nearest.y.toFixed(3)}) — ${distance.toFixed(5)} away`
+            : "—";
+        })(),
+      ],
+    ];
+
+    summary.replaceChildren();
+    for (const [term, value] of rows) {
+      const dt = document.createElement("dt");
+      dt.textContent = term;
+      const dd = document.createElement("dd");
+      dd.className = "tabular";
+      dd.textContent = value;
+      summary.append(dt, dd);
+    }
+    summary.hidden = false;
+  }
+
   const subtitle = document.createElement("p");
   subtitle.className = "masthead__subtitle";
 
@@ -174,6 +225,8 @@ export function mountApp(root: HTMLElement): void {
     status.textContent = state.reason ? (TERMINATION_MESSAGE[state.reason] ?? "Finished.") : "";
     playButton.disabled = state.done;
     stepButton.disabled = state.done;
+
+    renderSummary();
   }
 
   function draw(): void {
@@ -334,9 +387,14 @@ export function mountApp(root: HTMLElement): void {
 
   const phase = document.createElement("div");
   phase.className = "phase";
-  phase.append(phaseLabel, phaseDetail);
 
-  run.body.append(transport, speed, readouts, status, phase);
+  const phaseHint = document.createElement("p");
+  phaseHint.className = "phase__hint";
+  phaseHint.textContent = "The dashed ring on the map marks what this is about.";
+
+  phase.append(phaseLabel, phaseDetail, phaseHint);
+
+  run.body.append(transport, speed, readouts, status, phase, summary);
 
   const parameters = panel("Parameters");
   parameters.body.append(parameterBody, defaultsButton);

@@ -30,6 +30,76 @@ export function accentFor(optimizer: OptimizerId): string {
 export interface AgentDrawOptions {
   /** Velocity vectors are informative but busy; the caller decides. */
   readonly showVelocity?: boolean;
+  /** Ring the part of the picture the narrator is currently talking about. */
+  readonly highlight?: boolean;
+}
+
+/** Which part of the picture a phase is about. */
+export type PhaseFocus = "swarm" | "simplex" | "best" | "none";
+
+export function focusForPhase(phaseId: string): PhaseFocus {
+  if (phaseId.startsWith("nm-")) {
+    return "simplex";
+  }
+  if (phaseId.startsWith("bat-")) {
+    return "swarm";
+  }
+  if (phaseId.startsWith("hybrid-")) {
+    // The hybrid's own phases are all about the bat being refined; its swarm and simplex phases
+    // arrive here already wearing the "bat-" and "nm-" prefixes of whichever produced them.
+    return phaseId === "hybrid-init" ? "swarm" : "best";
+  }
+  return "none";
+}
+
+/**
+ * A ring around whatever the narrator is describing.
+ *
+ * Redundant on purpose. The panel already says in words which part of the run this is, and the
+ * design system's rule is that colour never carries meaning alone — so this is the second
+ * channel, not the only one.
+ */
+function drawHighlight(
+  ctx: CanvasRenderingContext2D,
+  points: readonly { x: number; y: number }[],
+  viewport: Viewport,
+  accent: string,
+): void {
+  if (points.length === 0) {
+    return;
+  }
+
+  let cx = 0;
+  let cy = 0;
+  for (const point of points) {
+    cx += viewport.toScreenX(point.x);
+    cy += viewport.toScreenY(point.y);
+  }
+  cx /= points.length;
+  cy /= points.length;
+
+  let radius = 0;
+  for (const point of points) {
+    radius = Math.max(
+      radius,
+      Math.hypot(viewport.toScreenX(point.x) - cx, viewport.toScreenY(point.y) - cy),
+    );
+  }
+  // A collapsed swarm has no radius of its own, and a ring of zero pixels highlights nothing.
+  radius = Math.max(radius + 14, 20);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, TAU);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = CANVAS_COLORS.markOutline;
+  ctx.stroke();
+  ctx.lineWidth = 2;
+  ctx.globalAlpha = 0.75;
+  ctx.setLineDash([6, 5]);
+  ctx.strokeStyle = accent;
+  ctx.stroke();
+  ctx.restore();
 }
 
 function outlinedCircle(
@@ -129,6 +199,19 @@ export function drawAgents(
   viewport: Viewport,
   options: AgentDrawOptions = {},
 ): void {
+  if (options.highlight ?? true) {
+    const focus = focusForPhase(state.phase.id);
+    const points =
+      focus === "simplex"
+        ? (state.simplex ?? [])
+        : focus === "swarm"
+          ? state.agents
+          : focus === "best"
+            ? [state.best]
+            : [];
+    drawHighlight(ctx, points, viewport, accentFor(state.optimizer));
+  }
+
   if (options.showVelocity ?? true) {
     drawVelocities(ctx, state, viewport);
   }
