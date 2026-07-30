@@ -42,6 +42,9 @@ export const CANVAS_COLORS = {
   surface: "#1a1a19",
   text: "#ffffff",
   textMuted: "#898781",
+  /** Chart chrome. Both are quieter than any mark that carries data. */
+  gridline: "#2c2c2a",
+  axis: "#383835",
 } as const;
 
 /** Samples the ramp at `t` in [0, 1] and returns `[r, g, b]`, each 0-255. */

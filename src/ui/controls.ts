@@ -214,6 +214,26 @@ export function numberField(config: NumberFieldConfig): NumberField {
   };
 }
 
+export function checkbox(
+  label: string,
+  checked: boolean,
+  onChange: (checked: boolean) => void,
+): HTMLElement {
+  const root = document.createElement("label");
+  root.className = "checkbox";
+
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.checked = checked;
+  input.addEventListener("change", () => onChange(input.checked));
+
+  const text = document.createElement("span");
+  text.textContent = label;
+
+  root.append(input, text);
+  return root;
+}
+
 export function panel(title: string): { root: HTMLElement; body: HTMLElement } {
   const root = document.createElement("section");
   root.className = "panel";

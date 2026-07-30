@@ -133,6 +133,44 @@ body {
   max-width: 100%;
 }
 
+.chart {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+.chart__canvas {
+  display: block;
+  max-width: 100%;
+}
+
+.chart__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.chart__caption {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.checkbox input {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+
 .sidebar {
   display: grid;
   gap: var(--space-4);

@@ -15,17 +15,21 @@ import type { BenchmarkFunction, BenchmarkId } from "../core/functions";
 import { createObjective } from "../core/objective";
 import { createRng } from "../core/rng";
 import type { Optimizer, OptimizerId } from "../core/types";
-import { drawAgents } from "../render/agents";
+import { accentFor, drawAgents } from "../render/agents";
+import { drawConvergenceChart } from "../render/chart";
+import type { ConvergencePoint } from "../render/chart";
 import { drawColorBar, renderLandscape } from "../render/landscape";
 import type { LandscapeLayer } from "../render/landscape";
+import { CANVAS_COLORS } from "../render/palette";
 import { createAlgorithms } from "./algorithms";
 import type { AlgorithmController } from "./algorithms";
-import { button, numberField, panel, readout, select, slider } from "./controls";
+import { button, checkbox, numberField, panel, readout, select, slider } from "./controls";
 import { createRefinementInset } from "./inset";
 import { createAnimationLoop } from "./loop";
 
 const CANVAS_SIZE = 600;
 const INSET_SIZE = 280;
+const CHART_HEIGHT = 190;
 const DEFAULT_RATE = 8;
 const DEFAULT_SEED = 1337;
 
@@ -81,6 +85,47 @@ export function mountApp(root: HTMLElement): void {
 
   let optimizer: Optimizer = algorithm.create(createObjective(benchmark), createRng(seed));
 
+  // The optimizers do not keep history — they are step generators — so the chart's memory lives
+  // here and is thrown away whenever the run restarts.
+  let history: ConvergencePoint[] = [];
+  let refinementMarks: number[] = [];
+  let logScale = true;
+
+  const chartCanvas = document.createElement("canvas");
+  chartCanvas.className = "chart__canvas";
+  chartCanvas.setAttribute("role", "img");
+
+  function recordPoint(): void {
+    const state = optimizer.state;
+    history.push({ x: state.evaluations, y: state.best.value });
+    // A refinement handing something back is worth a tick on the line, not a second series.
+    if (state.phase.id === "hybrid-adopted") {
+      refinementMarks.push(state.evaluations);
+    }
+  }
+
+  function drawChart(): void {
+    const state = optimizer.state;
+    drawConvergenceChart(chartCanvas, {
+      points: history,
+      color: accentFor(state.optimizer),
+      marks: refinementMarks,
+      markColor: CANVAS_COLORS.simplex,
+      optimalValue: benchmark.optimalValue,
+      logScale,
+      width: CANVAS_SIZE,
+      height: CHART_HEIGHT,
+      dpr,
+    });
+
+    chartCanvas.setAttribute(
+      "aria-label",
+      `Convergence of ${algorithm.name} on ${benchmark.name}: gap to the optimum against ` +
+        `evaluations spent, currently ${formatValue(state.best.value - benchmark.optimalValue)} ` +
+        `after ${state.evaluations} evaluations.`,
+    );
+  }
+
   const iterationOut = readout("Step");
   const evaluationsOut = readout("Evaluations");
   const bestOut = readout("Best value");
@@ -133,6 +178,7 @@ export function mountApp(root: HTMLElement): void {
 
   function draw(): void {
     paint();
+    drawChart();
     sync();
   }
 
@@ -140,6 +186,9 @@ export function mountApp(root: HTMLElement): void {
   function restart(): void {
     loop.pause();
     optimizer = algorithm.create(createObjective(benchmark), createRng(seed));
+    history = [];
+    refinementMarks = [];
+    recordPoint();
     draw();
   }
 
@@ -150,7 +199,11 @@ export function mountApp(root: HTMLElement): void {
 
   const loop = createAnimationLoop({
     // The single place `step()` is called. Play and Step share it by construction.
-    advance: () => !optimizer.step().done,
+    advance: () => {
+      const state = optimizer.step();
+      recordPoint();
+      return !state.done;
+    },
     draw,
     iterationsPerSecond: DEFAULT_RATE,
     onPlayingChange: (playing) => {
@@ -298,9 +351,30 @@ export function mountApp(root: HTMLElement): void {
   masthead.className = "masthead";
   masthead.append(heading, subtitle);
 
+  const chart = panel("Convergence");
+  chart.root.classList.add("chart");
+
+  const chartCaption = document.createElement("p");
+  chartCaption.className = "chart__caption";
+  // The axis names, in HTML rather than painted on the canvas where they would collide with the
+  // ticks. One series, so there is no legend either — this sentence is the legend.
+  chartCaption.textContent = "Gap to the optimum against evaluations spent.";
+
+  const chartFooter = document.createElement("div");
+  chartFooter.className = "chart__footer";
+  chartFooter.append(
+    chartCaption,
+    checkbox("Log scale", logScale, (next) => {
+      logScale = next;
+      drawChart();
+    }),
+  );
+
+  chart.body.append(chartCanvas, chartFooter);
+
   const stage = document.createElement("div");
   stage.className = "stage";
-  stage.append(canvas, colorBar);
+  stage.append(canvas, colorBar, chart.root);
 
   const sidebar = document.createElement("div");
   sidebar.className = "sidebar";
@@ -314,5 +388,6 @@ export function mountApp(root: HTMLElement): void {
 
   buildParameters();
   repaintLandscape();
+  recordPoint();
   draw();
 }
