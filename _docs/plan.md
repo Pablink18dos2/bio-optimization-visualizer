@@ -121,18 +121,46 @@ Deliberately **not** built. This section is what stops the project from growing 
 
 ## Acceptance criteria (MVP)
 
-- [ ] The user can select any of the 5 functions and sees its heatmap, contour lines and marked optimum.
-- [ ] The user can select Bat, Nelder-Mead or Hybrid, and the parameter panel swaps accordingly.
-- [ ] Pressing play animates the agents over the map and fills the convergence chart live.
-- [ ] Pause stops the animation; step advances exactly one iteration; reset returns to iteration 0.
-- [ ] Two runs with the same seed, function, algorithm and parameters produce identical trajectories.
-- [ ] Changing any parameter, the function or the algorithm resets the run to iteration 0.
-- [ ] For Nelder-Mead, the operation named by the narrator matches the movement the triangle performs.
-- [ ] For the Hybrid, an NM refinement visibly triggers every `N` iterations and the refined point re-enters the swarm.
-- [ ] Every parameter in the panel has a label, a default value, an enforced range and a one-line description.
-- [ ] A run terminates on max iterations or on tolerance, and shows iterations, best value, best position, function evaluations and gap to the known optimum.
-- [ ] The evaluation counter includes the Nelder-Mead evaluations spent inside the Hybrid.
-- [ ] After the initial load the page makes no network requests.
+All met and verified by driving the built app, not by reading the code.
+
+- [x] The user can select any of the 5 functions and sees its heatmap, contour lines and marked optimum.
+- [x] The user can select Bat, Nelder-Mead or Hybrid, and the parameter panel swaps accordingly.
+- [x] Pressing play animates the agents over the map and fills the convergence chart live.
+- [x] Pause stops the animation; step advances exactly one iteration; reset returns to iteration 0.
+- [x] Two runs with the same seed, function, algorithm and parameters produce identical trajectories.
+      *Verified through the UI and across a full page reload: Rastrigin / hybrid / seed 1337
+      reaches 8.443e-7 on 4749 evaluations every time.*
+- [x] Changing any parameter, the function or the algorithm resets the run to iteration 0.
+- [x] For Nelder-Mead, the operation named by the narrator matches the movement the triangle performs.
+      *A test reconstructs each move from the previous triangle and checks where the new vertex
+      landed, across four functions and twelve seeds.*
+- [x] For the Hybrid, an NM refinement visibly triggers every `N` iterations and the refined point re-enters the swarm.
+- [x] Every parameter in the panel has a label, a default value, an enforced range and a one-line description.
+- [x] A run terminates on max iterations, on tolerance or on a collapsed simplex, and shows steps,
+      best value, best position, function evaluations, gap to the known optimum and which known
+      optimum it landed nearest.
+- [x] The evaluation counter includes the Nelder-Mead evaluations spent inside the Hybrid.
+- [x] After the initial load the page makes no network requests.
+      *Audited on the production build: zero requests while running all three algorithms to
+      completion, switching functions twice, rolling a new seed and stepping ten times.*
+
+### The whole matrix, run end to end
+
+Every algorithm on every function, from the default seed, in the built app:
+
+| Function | Bat | Nelder-Mead | Hybrid |
+|---|---|---|---|
+| Sphere | 6.83e-5 · 6275 | 4.64e-7 · 51 | 9.46e-7 · 678 |
+| Rosenbrock | 6.52e-5 · 6275 | 3.48e-7 · 108 | 2.70e-7 · 1361 |
+| Rastrigin | 1.000197 · 6275 | 17.909202 · 123 | **8.44e-7 · 4749** |
+| Ackley | 0.024964 · 6275 | 9.001093 · 118 | **5.33e-5 · 6727** |
+| Himmelblau | 0.001651 · 6275 | 5.89e-7 · 52 | 2.20e-7 · 692 |
+
+Read it as the argument of the whole app. On the three easy functions Nelder-Mead is
+extraordinary value — Sphere solved on 51 evaluations against the swarm's 6275. On the two hard
+ones it is the worst of the three by four orders of magnitude, because it walks into the nearest
+dip and stops. The swarm never fails outright and never finishes either. The hybrid is the only
+column with no bad cell in it.
 
 ## Tech stack
 
