@@ -238,6 +238,27 @@ literature's summary led us to expect. Measured over 25 seeds and 200 iterations
   as a sweep with a zero in it. It is the hook for the hybrid: the swarm finds the right basin
   and then cannot get to the bottom of it.
 
+## What Nelder-Mead actually does (measured, task 6)
+
+The other half of the argument, and the contrast is sharper than expected.
+
+- **On Rastrigin it is 50× cheaper and 18× worse.** From the same seed and the same landscape:
+  the Bat Algorithm spent 6275 evaluations to reach 1.0002; Nelder-Mead spent 123 to reach
+  17.909, then stopped because its triangle had squeezed onto a point. Neither found the optimum,
+  and they failed in opposite directions.
+- **On the easy functions it is untouchable.** Sphere in ~26 iterations and 52 evaluations,
+  Rosenbrock's valley in ~54 and 101 — the valley the swarm never got to the bottom of.
+- **The initial simplex size decides whether the method is local at all.** Rastrigin's minima sit
+  one unit apart. A starting triangle of 0.82 units settles into the dimple it started in; one of
+  1.02 units steps over the ridge and wanders. That is not the method exploring — it is the
+  triangle outgrowing the feature it is sitting on. The default is 0.08 of the span (0.82 units),
+  the largest size that is still honestly local, and 48px on a 600px canvas.
+- **`simplex-collapsed` was added as a termination reason.** A collapsed triangle has neither
+  reached the tolerance nor spent its budget, and letting it spin silently for 200 more iterations
+  would hide the exact moment the method admits defeat.
+- Across 40 random starts on Rastrigin it reaches the global optimum 1–2 times; on Himmelblau it
+  finds whichever of the four minima it started nearest. The start decides the answer.
+
 ## Open questions
 
 - Whether the hybrid's Nelder-Mead refinement should also update the bat's velocity, or only its

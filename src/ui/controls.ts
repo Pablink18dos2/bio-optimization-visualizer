@@ -105,6 +105,52 @@ export function slider(config: SliderConfig): HTMLElement {
   return root;
 }
 
+export interface SelectConfig<T extends string> {
+  readonly label: string;
+  readonly value: T;
+  readonly options: readonly { readonly value: T; readonly label: string }[];
+  onChange(value: T): void;
+  readonly description?: string;
+}
+
+/** A native `<select>`: keyboard- and screen-reader-correct without any work on our part. */
+export function select<T extends string>(config: SelectConfig<T>): HTMLElement {
+  const root = document.createElement("div");
+  root.className = "field";
+
+  const element = document.createElement("select");
+  element.className = "field__select";
+  element.id = `field-${config.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+
+  for (const option of config.options) {
+    const item = document.createElement("option");
+    item.value = option.value;
+    item.textContent = option.label;
+    item.selected = option.value === config.value;
+    element.append(item);
+  }
+
+  const label = document.createElement("label");
+  label.className = "field__label";
+  label.htmlFor = element.id;
+  label.textContent = config.label;
+
+  element.addEventListener("change", () => {
+    config.onChange(element.value as T);
+  });
+
+  root.append(label, element);
+
+  if (config.description) {
+    const description = document.createElement("p");
+    description.className = "field__description";
+    description.textContent = config.description;
+    root.append(description);
+  }
+
+  return root;
+}
+
 export function panel(title: string): { root: HTMLElement; body: HTMLElement } {
   const root = document.createElement("section");
   root.className = "panel";

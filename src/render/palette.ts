@@ -37,6 +37,8 @@ export const CANVAS_COLORS = {
   /** The same hue at low alpha, for velocity vectors — a supporting cue, not a second series. */
   batsFaint: "rgba(217, 89, 38, 0.3)",
   simplex: "#199e70",
+  /** The triangle's interior. Faint enough that the landscape reads straight through it. */
+  simplexFill: "rgba(25, 158, 112, 0.12)",
   surface: "#1a1a19",
   text: "#ffffff",
   textMuted: "#898781",

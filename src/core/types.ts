@@ -37,7 +37,12 @@ export interface Phase {
 
 export type OptimizerId = "bat" | "nelder-mead" | "hybrid";
 
-export type TerminationReason = "max-iterations" | "tolerance";
+/**
+ * `simplex-collapsed` is not a failure to report quietly: it is Nelder-Mead announcing that it
+ * has squeezed itself onto a point and cannot move again. On Rastrigin that point is usually the
+ * wrong minimum, which is the entire argument for pairing it with a global search.
+ */
+export type TerminationReason = "max-iterations" | "tolerance" | "simplex-collapsed";
 
 export interface OptimizerState {
   readonly optimizer: OptimizerId;

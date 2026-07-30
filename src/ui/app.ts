@@ -11,20 +11,19 @@
  * rather than removed.
  */
 
-import { BAT_DEFAULTS, createBatOptimizer } from "../core/bat";
 import { RASTRIGIN } from "../core/functions";
 import { createObjective } from "../core/objective";
 import { createRng } from "../core/rng";
-import type { Optimizer } from "../core/types";
+import type { Optimizer, OptimizerId } from "../core/types";
 import { drawAgents } from "../render/agents";
 import { drawColorBar, renderLandscape } from "../render/landscape";
-import { button, panel, readout, slider } from "./controls";
+import { ALGORITHMS, getAlgorithm } from "./algorithms";
+import { button, panel, readout, select, slider } from "./controls";
 import { createAnimationLoop } from "./loop";
 
-/** Task 8 turns these three into real controls. */
+/** Task 8 turns these two into real controls, alongside the parameter panel. */
 const FUNCTION = RASTRIGIN;
 const SEED = 1337;
-const PARAMS = BAT_DEFAULTS;
 
 const CANVAS_SIZE = 600;
 const DEFAULT_RATE = 8;
@@ -62,8 +61,10 @@ export function mountApp(root: HTMLElement): void {
   colorBar.className = "stage__colorbar";
   drawColorBar(colorBar, layer, CANVAS_SIZE, dpr);
 
+  let algorithm = getAlgorithm("bat");
+
   const startRun = (): Optimizer =>
-    createBatOptimizer(createObjective(FUNCTION), PARAMS, createRng(SEED));
+    algorithm.create(createObjective(FUNCTION), createRng(SEED));
 
   let optimizer = startRun();
 
@@ -89,10 +90,17 @@ export function mountApp(root: HTMLElement): void {
     drawAgents(ctx, optimizer.state, layer.viewport);
   }
 
+  const TERMINATION_MESSAGE: Record<string, string> = {
+    tolerance: "Converged — the best value reached the tolerance.",
+    "max-iterations": "Finished — the iteration budget ran out.",
+    "simplex-collapsed":
+      "Stopped — the simplex squeezed itself onto a point and can no longer move.",
+  };
+
   function sync(): void {
     const state = optimizer.state;
 
-    iterationOut.set(`${state.iteration} / ${PARAMS.maxIterations}`);
+    iterationOut.set(`${state.iteration} / ${algorithm.maxIterations}`);
     evaluationsOut.set(String(state.evaluations));
     bestOut.set(formatValue(state.best.value));
     gapOut.set(formatValue(state.best.value - FUNCTION.optimalValue));
@@ -102,15 +110,11 @@ export function mountApp(root: HTMLElement): void {
 
     canvas.setAttribute(
       "aria-label",
-      `${FUNCTION.name} contour map. Iteration ${state.iteration}, ` +
-        `${state.agents.length} bats, best value ${formatValue(state.best.value)}.`,
+      `${FUNCTION.name} contour map under ${algorithm.name}. Iteration ${state.iteration}, ` +
+        `best value ${formatValue(state.best.value)}.`,
     );
 
-    status.textContent = state.done
-      ? state.reason === "tolerance"
-        ? "Converged — the best value reached the tolerance."
-        : "Finished — the iteration budget ran out."
-      : "";
+    status.textContent = state.reason ? (TERMINATION_MESSAGE[state.reason] ?? "Finished.") : "";
 
     playButton.disabled = state.done;
     stepButton.disabled = state.done;
@@ -155,6 +159,19 @@ export function mountApp(root: HTMLElement): void {
   transport.className = "transport";
   transport.append(playButton, stepButton, resetButton);
 
+  const algorithmField = select<OptimizerId>({
+    label: "Algorithm",
+    value: algorithm.id,
+    options: ALGORITHMS.map((entry) => ({ value: entry.id, label: entry.name })),
+    onChange: (id) => {
+      loop.pause();
+      algorithm = getAlgorithm(id);
+      optimizer = startRun();
+      subtitle.textContent = algorithm.summary;
+      draw();
+    },
+  });
+
   const speed = slider({
     label: "Speed",
     min: 1,
@@ -175,15 +192,15 @@ export function mountApp(root: HTMLElement): void {
   phase.className = "phase";
   phase.append(phaseLabel, phaseDetail);
 
-  controls.body.append(transport, speed, readouts, status, phase);
+  controls.body.append(algorithmField, transport, speed, readouts, status, phase);
 
   const heading = document.createElement("h1");
   heading.className = "masthead__title";
-  heading.textContent = "Bat Algorithm";
+  heading.textContent = `${FUNCTION.name} — seed ${SEED}`;
 
   const subtitle = document.createElement("p");
   subtitle.className = "masthead__subtitle";
-  subtitle.textContent = `Searching ${FUNCTION.name}. Seed ${SEED}, ${PARAMS.populationSize} bats.`;
+  subtitle.textContent = algorithm.summary;
 
   const masthead = document.createElement("header");
   masthead.className = "masthead";
