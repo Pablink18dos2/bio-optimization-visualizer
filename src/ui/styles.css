@@ -133,6 +133,49 @@ body {
   max-width: 100%;
 }
 
+.sidebar {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+/* --- Refinement inset --------------------------------------------------- */
+
+.inset {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.inset[hidden] {
+  display: none;
+}
+
+.inset__title {
+  justify-self: start;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.inset__canvas {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+}
+
+.inset__caption {
+  justify-self: start;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
 /* --- Panel -------------------------------------------------------------- */
 
 .panel {

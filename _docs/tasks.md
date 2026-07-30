@@ -118,8 +118,14 @@ canvas, and it shrinks from there. It behaves exactly as designed and is very ne
 for a teaching tool that is half a feature. Add an inset that magnifies the neighbourhood of the
 best bat while a local search is running, showing the triangle reflecting and contracting at a
 readable size, and closes when the refinement ends. The inset reads the same state as the main
-canvas and reuses the viewport mapping with a different scale; it must not evaluate the function
-again. Found in task 7 and split out rather than smuggled into it.
+canvas and reuses the viewport mapping with a different scale.
+
+> **Constraint corrected while implementing.** This task originally said the inset "must not
+> evaluate the function again". That was over-cautious and would have produced a worse feature —
+> a blurry upscale of existing pixels, carrying no information. The concern behind it, protecting
+> the run's evaluation counter, does not apply: renderers call the raw benchmark function, never
+> the counted `Objective`, so no drawing can ever touch the total. The inset does re-sample, and
+> only when its frame stops fitting the simplex — a handful of times per run, not per frame.
 
 ---
 

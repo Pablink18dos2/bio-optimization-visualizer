@@ -78,7 +78,7 @@ function drawVelocities(
  * The simplex. In 2D it is a triangle, and watching it reflect, stretch and collapse is the
  * whole of what Nelder-Mead does — so the fill stays faint and the edges carry the shape.
  */
-function drawSimplex(
+export function drawSimplex(
   ctx: CanvasRenderingContext2D,
   vertices: readonly { x: number; y: number }[],
   viewport: Viewport,

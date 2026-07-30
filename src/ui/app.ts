@@ -19,6 +19,7 @@ import { drawAgents } from "../render/agents";
 import { drawColorBar, renderLandscape } from "../render/landscape";
 import { ALGORITHMS, getAlgorithm } from "./algorithms";
 import { button, panel, readout, select, slider } from "./controls";
+import { createRefinementInset } from "./inset";
 import { createAnimationLoop } from "./loop";
 
 /** Task 8 turns these two into real controls, alongside the parameter panel. */
@@ -26,6 +27,7 @@ const FUNCTION = RASTRIGIN;
 const SEED = 1337;
 
 const CANVAS_SIZE = 600;
+const INSET_SIZE = 280;
 const DEFAULT_RATE = 8;
 
 function context2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
@@ -81,6 +83,8 @@ export function mountApp(root: HTMLElement): void {
   const status = document.createElement("p");
   status.className = "status";
 
+  const inset = createRefinementInset(INSET_SIZE, dpr);
+
   function paint(): void {
     // The landscape is already at device resolution: blit it 1:1, then draw the agents in CSS
     // units so the mark sizes from the design system mean pixels.
@@ -88,6 +92,8 @@ export function mountApp(root: HTMLElement): void {
     ctx.drawImage(layer.canvas, 0, 0);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawAgents(ctx, optimizer.state, layer.viewport);
+
+    inset.update(optimizer.state, FUNCTION, layer.scale);
   }
 
   const TERMINATION_MESSAGE: Record<string, string> = {
@@ -210,9 +216,13 @@ export function mountApp(root: HTMLElement): void {
   stage.className = "stage";
   stage.append(canvas, colorBar);
 
+  const sidebar = document.createElement("div");
+  sidebar.className = "sidebar";
+  sidebar.append(controls.root, inset.root);
+
   const layout = document.createElement("div");
   layout.className = "layout";
-  layout.append(stage, controls.root);
+  layout.append(stage, sidebar);
 
   root.append(masthead, layout);
 

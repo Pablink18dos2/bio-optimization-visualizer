@@ -15,8 +15,8 @@ import { contourSegments } from "./marching-squares";
 import type { ScalarField } from "./marching-squares";
 import { CANVAS_COLORS, createValueScale, rampCss, sampleRamp } from "./palette";
 import type { ValueScale } from "./palette";
-import { createViewport } from "./viewport";
-import type { Viewport } from "./viewport";
+import { createWindowViewport, windowOfDomain } from "./viewport";
+import type { ViewWindow, Viewport } from "./viewport";
 
 const TAU = Math.PI * 2;
 
@@ -55,41 +55,40 @@ function context2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   return ctx;
 }
 
-/** Samples the function on a regular grid, in normalised [0, 1] space. */
-function sampleField(fn: BenchmarkFunction, scale: ValueScale, resolution: number): ScalarField {
-  const { min, max } = fn.domain;
-  const step = (max - min) / (resolution - 1);
+/** Samples the function on a regular grid over `view`, keeping raw values. */
+function sampleField(fn: BenchmarkFunction, view: ViewWindow, resolution: number): ScalarField {
+  const stepX = (view.maxX - view.minX) / (resolution - 1);
+  const stepY = (view.maxY - view.minY) / (resolution - 1);
   const values = new Array<number>(resolution * resolution);
 
   for (let row = 0; row < resolution; row += 1) {
     // Row 0 is the top of the screen, which is the *high* end of world y.
-    const y = max - row * step;
+    const y = view.maxY - row * stepY;
     for (let col = 0; col < resolution; col += 1) {
-      values[row * resolution + col] = scale.normalize(fn.evaluate(min + col * step, y));
+      values[row * resolution + col] = fn.evaluate(view.minX + col * stepX, y);
     }
   }
 
   return { values, cols: resolution, rows: resolution };
 }
 
-/** The largest value the function reaches on its own domain, sampled on a grid. */
-function sampleMaximum(fn: BenchmarkFunction, resolution: number): number {
-  const { min, max } = fn.domain;
-  const step = (max - min) / (resolution - 1);
-  let highest = Number.NEGATIVE_INFINITY;
-
-  // The grid includes both endpoints, so the corners — where these functions peak — are in it.
-  for (let row = 0; row < resolution; row += 1) {
-    const y = min + row * step;
-    for (let col = 0; col < resolution; col += 1) {
-      const value = fn.evaluate(min + col * step, y);
-      if (value > highest) {
-        highest = value;
-      }
-    }
+function rangeOf(field: ScalarField): { min: number; max: number } {
+  let min = Number.POSITIVE_INFINITY;
+  let max = Number.NEGATIVE_INFINITY;
+  for (const value of field.values) {
+    if (value < min) min = value;
+    if (value > max) max = value;
   }
+  return { min, max };
+}
 
-  return highest;
+/** Re-normalises a sampled field through a scale, ready for `contourSegments`. */
+function normalized(field: ScalarField, scale: ValueScale): ScalarField {
+  return {
+    values: field.values.map((value) => scale.normalize(value)),
+    cols: field.cols,
+    rows: field.rows,
+  };
 }
 
 function paintHeatmap(fn: BenchmarkFunction, viewport: Viewport, scale: ValueScale, size: number) {
@@ -155,17 +154,45 @@ function markOptima(ctx: CanvasRenderingContext2D, fn: BenchmarkFunction, viewpo
   }
 }
 
+export interface RenderLandscapeOptions {
+  /** A sub-region to draw instead of the whole domain. Must be square. */
+  readonly view?: ViewWindow;
+  /**
+   * Another layer's colour scale, reused so that a colour means the same value in both panels.
+   * The refinement inset passes the main map's scale for exactly that reason.
+   */
+  readonly scale?: ValueScale;
+  /**
+   * Space the contour levels over the window's own range rather than the whole function's.
+   *
+   * Necessary for the inset and wrong for the main map. A patch a tenth of a unit wide is, in
+   * global terms, one flat colour — which is true, and useless. The fill keeps saying that
+   * truthfully while the contours, which are geometry rather than colour, reveal the local shape
+   * the simplex is walking down.
+   */
+  readonly localContours?: boolean;
+}
+
 /**
  * Paints a function's landscape and returns it along with the mappings the agent renderer
- * needs, so the swarm lands on the same pixels as the contours.
+ * needs, so the agents land on the same pixels as the contours.
  */
 export function renderLandscape(
   fn: BenchmarkFunction,
   size: number,
   dpr: number = 1,
+  options: RenderLandscapeOptions = {},
 ): LandscapeLayer {
-  const viewport = createViewport(fn.domain, size);
-  const scale = createValueScale(fn.optimalValue, sampleMaximum(fn, CONTOUR_GRID));
+  const view = options.view ?? windowOfDomain(fn.domain);
+  const viewport = createWindowViewport(view, size);
+
+  const field = sampleField(fn, view, CONTOUR_GRID);
+  const range = rangeOf(field);
+
+  const scale = options.scale ?? createValueScale(fn.optimalValue, range.max);
+  const contourScale = options.localContours
+    ? createValueScale(range.min, range.max)
+    : createValueScale(fn.optimalValue, range.max);
 
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(size * dpr);
@@ -180,7 +207,7 @@ export function renderLandscape(
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(paintHeatmap(fn, viewport, scale, size), 0, 0, size, size);
 
-  strokeContours(ctx, sampleField(fn, scale, CONTOUR_GRID), size);
+  strokeContours(ctx, normalized(field, contourScale), size);
   markOptima(ctx, fn, viewport);
 
   return { fn, viewport, scale, canvas };

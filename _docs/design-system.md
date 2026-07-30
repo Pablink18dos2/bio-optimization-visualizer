@@ -138,6 +138,15 @@ Describe each one once here; reuse it rather than inventing a variant.
 - **Narrator** — panel with the phase name in 600 weight and one sentence in
   `--text-secondary` below it.
 - **Colour bar legend** — the sequential ramp as a gradient strip with min and max labelled.
+- **Refinement inset** — a panel that appears only while a local search is running: a magnified
+  square of the landscape around the simplex, the triangle drawn on it, and a caption giving the
+  window's width in world units and the magnification. Two rules make it honest:
+  - **The fill uses the main map's colour scale, unchanged.** A colour has to mean the same value
+    in both panels or the magnifier becomes a second, contradictory map.
+  - **The contour levels are spaced over the magnified patch's own range.** In global terms a
+    tenth-of-a-unit patch is one flat colour, which is true and useless. Contours are geometry
+    rather than colour, so they can carry the local shape without lying about the value.
+  - Always state the magnification. A zoom that does not say how much it zoomed is a mystery.
 
 ## Layout
 
