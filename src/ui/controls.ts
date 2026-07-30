@@ -151,6 +151,69 @@ export function select<T extends string>(config: SelectConfig<T>): HTMLElement {
   return root;
 }
 
+export interface NumberFieldConfig {
+  readonly label: string;
+  readonly value: number;
+  readonly min?: number;
+  readonly max?: number;
+  readonly step?: number;
+  readonly description?: string;
+  onCommit(value: number): void;
+}
+
+export interface NumberField {
+  readonly root: HTMLElement;
+  set(value: number): void;
+}
+
+/**
+ * A number input that commits on change rather than on every keystroke, so typing "1337" does
+ * not restart the run three times on the way there.
+ */
+export function numberField(config: NumberFieldConfig): NumberField {
+  const root = document.createElement("div");
+  root.className = "field";
+
+  const input = document.createElement("input");
+  input.type = "number";
+  input.className = "field__number tabular";
+  input.value = String(config.value);
+  input.id = `field-${config.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+  if (config.min !== undefined) input.min = String(config.min);
+  if (config.max !== undefined) input.max = String(config.max);
+  if (config.step !== undefined) input.step = String(config.step);
+
+  const label = document.createElement("label");
+  label.className = "field__label";
+  label.htmlFor = input.id;
+  label.textContent = config.label;
+
+  input.addEventListener("change", () => {
+    const next = Number(input.value);
+    if (Number.isFinite(next)) {
+      config.onCommit(next);
+    } else {
+      input.value = String(config.value);
+    }
+  });
+
+  root.append(label, input);
+
+  if (config.description) {
+    const description = document.createElement("p");
+    description.className = "field__description";
+    description.textContent = config.description;
+    root.append(description);
+  }
+
+  return {
+    root,
+    set(value: number): void {
+      input.value = String(value);
+    },
+  };
+}
+
 export function panel(title: string): { root: HTMLElement; body: HTMLElement } {
   const root = document.createElement("section");
   root.className = "panel";

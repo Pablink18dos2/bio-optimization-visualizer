@@ -1,34 +1,39 @@
 /**
  * Assembles the three layers into the running app.
  *
- * Task 5 wires one hardcoded function and one hardcoded algorithm. The selectors, the parameter
- * panel and the editable seed arrive in task 8; the convergence chart in task 9; the narrator
- * panel and the run summary in task 10. What exists here is the vertical slice: press play and
- * watch a bat swarm work.
- *
  * The page never auto-plays — it loads paused at iteration 0 — which is also what satisfies
  * `prefers-reduced-motion`: the animation is the content, so it is put under the user's finger
  * rather than removed.
+ *
+ * Every control that changes what is being computed resets the run to iteration 0. A run whose
+ * first half used one population size and whose second half used another would be a picture of
+ * nothing.
  */
 
-import { RASTRIGIN } from "../core/functions";
+import { BENCHMARKS, getBenchmark } from "../core/functions";
+import type { BenchmarkFunction, BenchmarkId } from "../core/functions";
 import { createObjective } from "../core/objective";
 import { createRng } from "../core/rng";
 import type { Optimizer, OptimizerId } from "../core/types";
 import { drawAgents } from "../render/agents";
 import { drawColorBar, renderLandscape } from "../render/landscape";
-import { ALGORITHMS, getAlgorithm } from "./algorithms";
-import { button, panel, readout, select, slider } from "./controls";
+import type { LandscapeLayer } from "../render/landscape";
+import { createAlgorithms } from "./algorithms";
+import type { AlgorithmController } from "./algorithms";
+import { button, numberField, panel, readout, select, slider } from "./controls";
 import { createRefinementInset } from "./inset";
 import { createAnimationLoop } from "./loop";
-
-/** Task 8 turns these two into real controls, alongside the parameter panel. */
-const FUNCTION = RASTRIGIN;
-const SEED = 1337;
 
 const CANVAS_SIZE = 600;
 const INSET_SIZE = 280;
 const DEFAULT_RATE = 8;
+const DEFAULT_SEED = 1337;
+
+const TERMINATION_MESSAGE: Record<string, string> = {
+  tolerance: "Converged — the best value reached the tolerance.",
+  "max-iterations": "Finished — the iteration budget ran out.",
+  "simplex-collapsed": "Stopped — the simplex squeezed onto a point and can no longer move.",
+};
 
 function context2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   const ctx = canvas.getContext("2d");
@@ -46,9 +51,19 @@ function formatValue(value: number): string {
 
 export function mountApp(root: HTMLElement): void {
   const dpr = window.devicePixelRatio || 1;
+  const algorithms = createAlgorithms();
 
-  // The landscape depends only on the function, so it is painted once and blitted every frame.
-  const layer = renderLandscape(FUNCTION, CANVAS_SIZE, dpr);
+  const firstAlgorithm = algorithms[0];
+  if (!firstAlgorithm) {
+    throw new Error("The algorithm registry is empty");
+  }
+
+  let benchmark: BenchmarkFunction = getBenchmark("rastrigin");
+  let algorithm: AlgorithmController = firstAlgorithm;
+  let seed = DEFAULT_SEED;
+
+  // The landscape depends only on the function, so it is repainted only when that changes.
+  let layer: LandscapeLayer = renderLandscape(benchmark, CANVAS_SIZE, dpr);
 
   const canvas = document.createElement("canvas");
   canvas.className = "stage__canvas";
@@ -61,16 +76,12 @@ export function mountApp(root: HTMLElement): void {
 
   const colorBar = document.createElement("canvas");
   colorBar.className = "stage__colorbar";
-  drawColorBar(colorBar, layer, CANVAS_SIZE, dpr);
 
-  let algorithm = getAlgorithm("bat");
+  const inset = createRefinementInset(INSET_SIZE, dpr);
 
-  const startRun = (): Optimizer =>
-    algorithm.create(createObjective(FUNCTION), createRng(SEED));
+  let optimizer: Optimizer = algorithm.create(createObjective(benchmark), createRng(seed));
 
-  let optimizer = startRun();
-
-  const iterationOut = readout("Iteration");
+  const iterationOut = readout("Step");
   const evaluationsOut = readout("Evaluations");
   const bestOut = readout("Best value");
   const gapOut = readout("Gap to optimum");
@@ -83,7 +94,8 @@ export function mountApp(root: HTMLElement): void {
   const status = document.createElement("p");
   status.className = "status";
 
-  const inset = createRefinementInset(INSET_SIZE, dpr);
+  const subtitle = document.createElement("p");
+  subtitle.className = "masthead__subtitle";
 
   function paint(): void {
     // The landscape is already at device resolution: blit it 1:1, then draw the agents in CSS
@@ -93,35 +105,28 @@ export function mountApp(root: HTMLElement): void {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawAgents(ctx, optimizer.state, layer.viewport);
 
-    inset.update(optimizer.state, FUNCTION, layer.scale);
+    inset.update(optimizer.state, benchmark, layer.scale);
   }
-
-  const TERMINATION_MESSAGE: Record<string, string> = {
-    tolerance: "Converged — the best value reached the tolerance.",
-    "max-iterations": "Finished — the iteration budget ran out.",
-    "simplex-collapsed":
-      "Stopped — the simplex squeezed itself onto a point and can no longer move.",
-  };
 
   function sync(): void {
     const state = optimizer.state;
 
-    iterationOut.set(`${state.iteration} / ${algorithm.maxIterations}`);
+    iterationOut.set(`${state.iteration} / ${algorithm.stepBudget()}`);
     evaluationsOut.set(String(state.evaluations));
     bestOut.set(formatValue(state.best.value));
-    gapOut.set(formatValue(state.best.value - FUNCTION.optimalValue));
+    gapOut.set(formatValue(state.best.value - benchmark.optimalValue));
 
     phaseLabel.textContent = state.phase.label;
     phaseDetail.textContent = state.phase.detail;
+    subtitle.textContent = algorithm.summary;
 
     canvas.setAttribute(
       "aria-label",
-      `${FUNCTION.name} contour map under ${algorithm.name}. Iteration ${state.iteration}, ` +
+      `${benchmark.name} contour map under ${algorithm.name}. Step ${state.iteration}, ` +
         `best value ${formatValue(state.best.value)}.`,
     );
 
     status.textContent = state.reason ? (TERMINATION_MESSAGE[state.reason] ?? "Finished.") : "";
-
     playButton.disabled = state.done;
     stepButton.disabled = state.done;
   }
@@ -129,6 +134,18 @@ export function mountApp(root: HTMLElement): void {
   function draw(): void {
     paint();
     sync();
+  }
+
+  /** Back to step 0 with the current function, algorithm, parameters and seed. */
+  function restart(): void {
+    loop.pause();
+    optimizer = algorithm.create(createObjective(benchmark), createRng(seed));
+    draw();
+  }
+
+  function repaintLandscape(): void {
+    layer = renderLandscape(benchmark, CANVAS_SIZE, dpr);
+    drawColorBar(colorBar, layer, CANVAS_SIZE, dpr);
   }
 
   const loop = createAnimationLoop({
@@ -155,27 +172,89 @@ export function mountApp(root: HTMLElement): void {
   });
 
   const resetButton = button("Reset", "secondary", () => {
-    loop.pause();
-    // Same seed, so this replays the identical run rather than a new one.
-    optimizer = startRun();
-    draw();
+    restart();
   });
 
   const transport = document.createElement("div");
   transport.className = "transport";
   transport.append(playButton, stepButton, resetButton);
 
+  // --- Setup panel --------------------------------------------------------
+
+  const parameterBody = document.createElement("div");
+  parameterBody.className = "parameters__list";
+
+  function buildParameters(): void {
+    parameterBody.replaceChildren();
+    for (const spec of algorithm.fields) {
+      parameterBody.append(
+        slider({
+          label: spec.label,
+          min: spec.min,
+          max: spec.max,
+          step: spec.step,
+          value: spec.read(),
+          format: spec.format,
+          description: spec.description,
+          onInput: (value) => {
+            spec.write(value);
+            restart();
+          },
+        }),
+      );
+    }
+  }
+
+  const functionField = select<BenchmarkId>({
+    label: "Function",
+    value: benchmark.id,
+    options: BENCHMARKS.map((entry) => ({ value: entry.id, label: entry.name })),
+    onChange: (id) => {
+      benchmark = getBenchmark(id);
+      repaintLandscape();
+      heading.textContent = benchmark.name;
+      functionNote.textContent = benchmark.description;
+      restart();
+    },
+  });
+
+  const functionNote = document.createElement("p");
+  functionNote.className = "field__description";
+  functionNote.textContent = benchmark.description;
+
   const algorithmField = select<OptimizerId>({
     label: "Algorithm",
     value: algorithm.id,
-    options: ALGORITHMS.map((entry) => ({ value: entry.id, label: entry.name })),
+    options: algorithms.map((entry) => ({ value: entry.id, label: entry.name })),
     onChange: (id) => {
-      loop.pause();
-      algorithm = getAlgorithm(id);
-      optimizer = startRun();
-      subtitle.textContent = algorithm.summary;
-      draw();
+      algorithm = algorithms.find((entry) => entry.id === id) ?? algorithm;
+      buildParameters();
+      restart();
     },
+  });
+
+  const seedInput = numberField({
+    label: "Seed",
+    value: seed,
+    step: 1,
+    description: "The same seed replays the identical run. Change it to see a different one.",
+    onCommit: (value) => {
+      seed = Math.round(value);
+      restart();
+    },
+  });
+
+  const newSeedButton = button("New seed", "secondary", () => {
+    // Math.random is fine here — picking a seed is a user action, not part of any algorithm.
+    seed = Math.floor(Math.random() * 2 ** 31);
+    seedInput.set(seed);
+    restart();
+  });
+
+  const defaultsButton = button("Restore defaults", "secondary", () => {
+    algorithm.restoreDefaults();
+    buildParameters();
+    restart();
   });
 
   const speed = slider({
@@ -189,7 +268,13 @@ export function mountApp(root: HTMLElement): void {
     onInput: (value) => loop.setIterationsPerSecond(value),
   });
 
-  const controls = panel("Run");
+  const setup = panel("Setup");
+  const seedRow = document.createElement("div");
+  seedRow.className = "seed-row";
+  seedRow.append(seedInput.root, newSeedButton);
+  setup.body.append(functionField, functionNote, algorithmField, seedRow);
+
+  const run = panel("Run");
   const readouts = document.createElement("div");
   readouts.className = "readouts";
   readouts.append(iterationOut.root, evaluationsOut.root, bestOut.root, gapOut.root);
@@ -198,15 +283,16 @@ export function mountApp(root: HTMLElement): void {
   phase.className = "phase";
   phase.append(phaseLabel, phaseDetail);
 
-  controls.body.append(algorithmField, transport, speed, readouts, status, phase);
+  run.body.append(transport, speed, readouts, status, phase);
+
+  const parameters = panel("Parameters");
+  parameters.body.append(parameterBody, defaultsButton);
+
+  // --- Page ---------------------------------------------------------------
 
   const heading = document.createElement("h1");
   heading.className = "masthead__title";
-  heading.textContent = `${FUNCTION.name} — seed ${SEED}`;
-
-  const subtitle = document.createElement("p");
-  subtitle.className = "masthead__subtitle";
-  subtitle.textContent = algorithm.summary;
+  heading.textContent = benchmark.name;
 
   const masthead = document.createElement("header");
   masthead.className = "masthead";
@@ -218,7 +304,7 @@ export function mountApp(root: HTMLElement): void {
 
   const sidebar = document.createElement("div");
   sidebar.className = "sidebar";
-  sidebar.append(controls.root, inset.root);
+  sidebar.append(setup.root, run.root, inset.root, parameters.root);
 
   const layout = document.createElement("div");
   layout.className = "layout";
@@ -226,5 +312,7 @@ export function mountApp(root: HTMLElement): void {
 
   root.append(masthead, layout);
 
+  buildParameters();
+  repaintLandscape();
   draw();
 }
