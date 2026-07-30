@@ -1,0 +1,20 @@
+{
+  "name": "bio-optimization-visualizer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Visualizes the Bat Algorithm, Nelder-Mead and a memetic hybrid searching 2D benchmark functions",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^7.1.12",
+    "vitest": "^3.2.4"
+  }
+}

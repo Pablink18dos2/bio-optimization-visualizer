@@ -23,6 +23,9 @@ node_modules/
 .next/
 out/
 *.tsbuildinfo
+.vite/
+coverage/
+.vercel/
 
 # Databases locales
 *.sqlite3
