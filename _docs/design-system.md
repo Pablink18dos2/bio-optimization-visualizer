@@ -60,10 +60,19 @@ would invent boundaries in the function that are not there.
 - Normalised per function over its own domain, **fixed for the whole run.** The scale must never
   rescale while the user is watching — a colour that shifts under a stationary landscape makes
   the animation unreadable.
-- Rastrigin and Ackley span several orders of magnitude, so map through `log1p` before
-  normalising, or the whole map goes flat dark with one pinprick of light.
-- Always ship the colour bar legend with the min and max values labelled. A sequential scale
-  without a legend is decoration.
+- Map through `log1p` before normalising, **on every function, not only the ones that need it
+  most**. Rosenbrock spans 0 to ~3900 and would otherwise paint almost entirely dark. Applying
+  the same compression everywhere costs Sphere a little of its prettiest possible gradient and
+  buys something worth more: the colours mean the same thing when the user switches function.
+- Always ship the colour bar legend with the min and max values labelled, and say that the
+  scale is logarithmic. A sequential scale without a legend is decoration; one that silently
+  compresses is worse.
+- **Contour lines: `rgba(13, 13, 13, 0.32)`, 1px.** Same reasoning as the mark outline below —
+  a fixed dark hairline is the one value that stays legible over both the bright basin and the
+  dark ridges, where a fixed light one would vanish in the basin.
+- Known limitation, for the task 11 design pass: Rastrigin and Ackley render darker and flatter
+  than the others, because most of their domain genuinely sits far from the optimum. It is
+  honest, not broken. If it needs tuning, tune the ramp's placement — never the data.
 
 ### Agent marks over the landscape
 

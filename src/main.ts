@@ -1,19 +1,54 @@
 /**
  * Entry point. Wires core, render and ui together.
  *
- * There is still nothing to wire: task 3 brings the landscape renderer and task 5 replaces this
- * placeholder with the real layout, the swarm and the transport controls. For now it lists the
- * catalogue, which is enough to prove the core module reaches the browser.
+ * This is a task-3 preview, not the layout: all five landscapes side by side, which is the
+ * fastest way to check that the renderer handles every function in the catalogue. Task 5
+ * replaces it with one landscape, the swarm and the transport controls.
  */
 
 import { BENCHMARKS } from "./core/functions";
-import { createRng } from "./core/rng";
+import type { BenchmarkFunction } from "./core/functions";
+import { drawColorBar, renderLandscape } from "./render/landscape";
+
+const PREVIEW_SIZE = 300;
 
 const app = document.querySelector<HTMLElement>("#app");
 
 if (!app) {
   throw new Error("#app is missing from index.html");
 }
+
+function previewCard(fn: BenchmarkFunction, dpr: number): HTMLElement {
+  const layer = renderLandscape(fn, PREVIEW_SIZE, dpr);
+
+  layer.canvas.style.width = `${PREVIEW_SIZE}px`;
+  layer.canvas.style.height = `${PREVIEW_SIZE}px`;
+  layer.canvas.setAttribute("role", "img");
+  layer.canvas.setAttribute(
+    "aria-label",
+    `${fn.name}: a contour map of the function over its domain, with its global ` +
+      `${fn.optima.length > 1 ? "minima" : "minimum"} marked.`,
+  );
+
+  const card = document.createElement("figure");
+  card.className = "preview-card";
+
+  const title = document.createElement("figcaption");
+  title.className = "preview-title";
+  title.textContent = fn.name;
+
+  const bar = document.createElement("canvas");
+  drawColorBar(bar, layer, PREVIEW_SIZE, dpr);
+
+  const description = document.createElement("p");
+  description.className = "preview-description";
+  description.textContent = fn.description;
+
+  card.append(title, layer.canvas, bar, description);
+  return card;
+}
+
+const dpr = window.devicePixelRatio || 1;
 
 const section = document.createElement("section");
 section.className = "scaffold";
@@ -23,24 +58,14 @@ heading.textContent = "Bio-Inspired Optimization Visualizer";
 
 const status = document.createElement("p");
 status.textContent =
-  "Scaffold. The landscape arrives in task 3, the Bat Algorithm in task 4, and the transport " +
-  "controls in task 5.";
+  "Task 3 preview — the landscape renderer across the whole catalogue. The lightest colour is " +
+  "the minimum, the ring marks the known optimum. The Bat Algorithm arrives in task 4.";
 
-const catalogue = document.createElement("ul");
+const grid = document.createElement("div");
+grid.className = "preview-grid";
 for (const fn of BENCHMARKS) {
-  const item = document.createElement("li");
-  const name = document.createElement("strong");
-  name.textContent = fn.name;
-  item.append(name, document.createTextNode(` — ${fn.description}`));
-  catalogue.append(item);
+  grid.append(previewCard(fn, dpr));
 }
 
-const seedCheck = document.createElement("p");
-seedCheck.className = "tabular";
-const rng = createRng(42);
-seedCheck.textContent = `Seed 42 always starts: ${[rng.next(), rng.next(), rng.next()]
-  .map((value) => value.toFixed(6))
-  .join(", ")}`;
-
-section.append(heading, status, catalogue, seedCheck);
+section.append(heading, status, grid);
 app.append(section);

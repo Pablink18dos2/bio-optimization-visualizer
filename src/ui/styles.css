@@ -26,15 +26,11 @@
   --accent: #3987e5;
   --danger: #d03b3b;
 
-  /* Sequential ramp for the landscape heatmap: one hue, lightest = the minimum. */
-  --seq-100: #cde2fb;
-  --seq-200: #9ec5f4;
-  --seq-300: #6da7ec;
-  --seq-400: #3987e5;
-  --seq-450: #2a78d6;
-  --seq-550: #1c5cab;
-  --seq-650: #104281;
-  --seq-700: #0d366b;
+  /*
+   * The sequential ramp for the landscape is NOT here. Only the canvas uses it and a canvas
+   * cannot read custom properties per pixel, so it lives in src/render/palette.ts and nowhere
+   * else. _docs/design-system.md arbitrates both files.
+   */
 
   /* Spacing: 4px base unit, everything is a multiple of it. */
   --space-1: 4px;
@@ -80,7 +76,7 @@ body {
 /* --- Scaffold placeholder. Task 5 replaces this with the real layout. --- */
 
 .scaffold {
-  max-width: 60ch;
+  max-width: 1000px;
   margin: 0 auto;
   padding: var(--space-8) var(--space-4);
 }
@@ -102,4 +98,38 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   padding: 0 var(--space-1);
+}
+
+.preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--space-6);
+}
+
+.preview-card {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.preview-card canvas {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--radius-control);
+}
+
+.preview-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.preview-description {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
 }

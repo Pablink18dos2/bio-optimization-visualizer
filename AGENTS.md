@@ -24,7 +24,12 @@ One direction of dependency. `core` knows nothing about `render`, `render` knows
   Optimizers are step generators: `step()` advances exactly one iteration and returns the new state.
 - `src/render/` - draws a state onto a canvas. Never advances a run.
 - `src/ui/` - controls, parameter panel, narrator, animation loop.
-- `tests/` - Vitest, mirrors `src/core/`.
+- `tests/` - Vitest, mirroring the modules it covers: all of `src/core/`, and the pure geometry
+  in `src/render/` (viewport, colour ramp, marching squares). Painting is checked by looking.
+
+Colour lives in two files by necessity - `src/ui/styles.css` for the DOM, `src/render/palette.ts`
+for the canvas, which cannot read custom properties per pixel. `_docs/design-system.md`
+arbitrates both. Never write a raw hex anywhere else.
 
 ## Rules
 
