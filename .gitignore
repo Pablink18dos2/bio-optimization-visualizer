@@ -40,3 +40,6 @@ Thumbs.db
 
 # Agentes: configuración local no compartida
 .claude/settings.local.json
+
+# The Vercel CLI appends `.vercel` and `.env*` here on link. Both are already covered above —
+# and `.env*` would undo the `!.env.example` exception, which is the one env file we do commit.

@@ -97,13 +97,18 @@ only polish whichever dip it is handed. When it locks onto a wrong one, it locks
 
 ## Deployment
 
-`npm run build` produces a fully static `dist/`. Any static host will serve it — Vercel, GitHub
-Pages, Netlify, Cloudflare Pages — with no configuration and no environment variables.
+Live at **<https://bio-optimization-visualizer.vercel.app>**.
 
-CI runs install, typecheck, test and build on every push and pull request, and uploads the built
-site as an artifact. Deployment is deliberately not wired up: publishing a URL is the owner's
-decision, not a side effect of a green build. [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
-has the deploy job written out and commented, with the three secrets it needs.
+`npm run build` produces a fully static `dist/`. Any static host will serve it with no
+configuration and no environment variables.
+
+Vercel is connected to this repository and deploys every push to `main`, with previews for other
+branches. CI runs install, typecheck, test and build separately on every push and pull request,
+and uploads the built site as an artifact.
+
+The two are independent, which is worth knowing: **a red CI run does not stop a deploy.**
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) explains how to gate publishing behind
+green tests if you want that instead.
 
 ## Non-goals
 

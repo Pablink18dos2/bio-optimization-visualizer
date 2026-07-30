@@ -13,9 +13,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: npm
@@ -36,7 +36,7 @@ jobs:
 
       # Proof the build is publishable, and a place to look when something breaks.
       - name: Upload the built site
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: dist
           path: dist/
@@ -44,25 +44,16 @@ jobs:
 
 # --- Deployment ---------------------------------------------------------------
 #
-# Deliberately not wired up. Deploying publishes a URL, which is the owner's call and not a
-# side effect of a green build. To turn it on: create the Vercel project, add VERCEL_TOKEN,
-# VERCEL_ORG_ID and VERCEL_PROJECT_ID to the repository secrets, and uncomment the job below.
+# There is no deploy job here on purpose. Vercel is connected to this repository through its own
+# GitHub integration, so it builds and deploys every push to main by itself — and pushes to any
+# other branch as a preview. Adding a deploy job would mean building the site twice and racing
+# Vercel to publish it.
 #
-# The site is fully static — `npm run build` produces `dist/` and nothing else is required — so
-# GitHub Pages, Netlify or Cloudflare Pages would work just as well.
+# https://bio-optimization-visualizer.vercel.app
 #
-# deploy:
-#   needs: test
-#   if: github.ref == 'refs/heads/main'
-#   runs-on: ubuntu-latest
-#   steps:
-#     - uses: actions/checkout@v4
-#     - uses: actions/setup-node@v4
-#       with:
-#         node-version: "22"
-#         cache: npm
-#     - run: npm ci
-#     - run: npx vercel deploy --prod --yes --token=${{ secrets.VERCEL_TOKEN }}
-#       env:
-#         VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-#         VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+# Note that this workflow and Vercel are independent: a red CI run does not stop a deploy. If you
+# want green tests to gate publishing, turn off the Vercel Git integration and add a job here
+# using `npx vercel deploy --prod --token=${{ secrets.VERCEL_TOKEN }}` with `needs: test`.
+#
+# The site is fully static — `npm run build` produces `dist/` and nothing else — so GitHub Pages,
+# Netlify or Cloudflare Pages would serve it just as well.
