@@ -145,9 +145,67 @@ Deliberately **not** built. This section is what stops the project from growing 
 - The renderer consumes those iteration states and knows nothing about how they were produced.
 - The RNG is seeded and deterministic — not `Math.random()`.
 
-- **Decision:** _TBD (Phase 1)_
-- **Why:** _TBD_
-- **Rejected:** _TBD_
+- **Decision:** **Vite + TypeScript, no UI framework. Canvas 2D for every visual. Vitest for
+  tests. Static deploy on Vercel.** Runtime dependencies: none.
+
+- **Why:**
+  - *No framework.* This app has one screen and a handful of controls. React would spend its
+    budget re-rendering a UI that barely changes, while the part that actually changes 60 times
+    a second — the canvas — sits outside React anyway. A framework here is ceremony without payoff.
+  - *Vite.* Dev server with hot reload, one build command, static output. Zero config for this shape
+    of project.
+  - *TypeScript, used plainly.* Interfaces for the iteration state and the algorithm contract,
+    and nothing clever beyond that. This is the one place where types earn their keep: the
+    renderer must not be able to read a field the algorithm never produced. It reads like JS.
+  - *Canvas 2D, hand-rolled.* The heatmap is per-pixel `ImageData`, the contours are marching
+    squares, the convergence chart is axes plus a polyline. All three are a few dozen lines and
+    a charting library would not draw the heatmap anyway. Keeps the dependency count at zero.
+  - *Vitest.* Same config as Vite, no extra setup. The algorithms are pure functions, so they
+    test without a DOM.
+  - *Reviewable.* Plain TypeScript over canvas is the closest thing to "read the code and see
+    what it does" — which is the job now.
+
+- **Rejected:**
+  - **React / Svelte** — a component tree for one screen whose live part is a canvas. Adds a
+    build layer and a mental layer to review, buys nothing.
+  - **p5.js** — pleasant for sketching, but its global state and its own animation loop fight the
+    "algorithms are pure and steppable" constraint, and it drags in a dependency to draw
+    rectangles.
+  - **D3 / Chart.js for the convergence chart** — a dependency for one line chart, in a project
+    that already has to hand-draw the landscape.
+  - **Python backend computing the iterations (FastAPI/Flask)** — one network round trip per
+    iteration would make stepping and the speed slider feel awful, and it contradicts the
+    frontend-only MVP. Kept as the v2 path for *saving* runs, not for computing them.
+  - **Plain JS with no build step** — tempting for "simple", but no test runner, no module
+    resolution, and nothing stopping the renderer and the algorithms from growing into each other.
+
+### Architecture
+
+Three layers, one direction of dependency: `core` knows nothing about `render`, `render` knows
+nothing about `ui`. Nothing points back up.
+
+```text
+src/
+  core/         pure, no DOM, no canvas, no timers, no Math.random
+    rng.ts            seeded PRNG (mulberry32)
+    functions.ts      the 5 benchmark functions + domain + known optima
+    types.ts          Optimizer contract and the per-iteration state shape
+    bat.ts            Bat Algorithm as a step generator
+    nelder-mead.ts    simplex as a step generator
+    hybrid.ts         composes bat.ts + nelder-mead.ts, adds nothing new
+  render/       draws a state onto a canvas; never advances a run
+    landscape.ts      heatmap + contours (marching squares)
+    agents.ts         bats, simplex triangle, best-so-far marker
+    chart.ts          convergence chart
+  ui/           controls, parameter panel, narrator, the animation loop
+main.ts         wires the three together
+tests/          Vitest, mirrors src/core
+```
+
+The optimizers are **step generators**: `step()` advances exactly one iteration and returns the
+new state. The animation loop calls `step()` on a timer; the Step button calls it once. Same code
+path, so pause/step/play cannot drift apart — and a test can call `step()` a thousand times with
+no browser involved.
 
 ## v2 and beyond
 
