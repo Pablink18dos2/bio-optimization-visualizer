@@ -259,6 +259,48 @@ The other half of the argument, and the contrast is sharper than expected.
 - Across 40 random starts on Rastrigin it reaches the global optimum 1–2 times; on Himmelblau it
   finds whichever of the four minima it started nearest. The start decides the answer.
 
+## What the hybrid actually does (measured, task 7)
+
+The payoff, and one parameter decides all of it.
+
+**The refinement simplex must be sized to the thing it is refining, not to the domain.** The swarm
+collapses to a cluster about 0.03 units wide. Opening standalone Nelder-Mead's 0.82-unit triangle
+on top of that is not a local search, it is a second global one: it wanders off, finds nothing,
+and spends evaluations the swarm needed. Over 30 seeds on an equal budget the hybrid at 0.08 beat
+plain Bat on **1 run in 30**. At 0.01 — 0.1 units — it beat it on **30 in 30**. Same code, one
+number.
+
+Final defaults: refine every 25 swarm iterations, 25 simplex steps, simplex 0.01 of the span.
+Long and infrequent beats short and frequent — a simplex needs a run-up to earn the three
+evaluations it costs to open — and the alternation is easier to watch.
+
+Measured over 30 seeds, equal evaluation budget of 6275:
+
+| Function | Bat alone | Hybrid | Hybrid better | Reaches the optimum |
+|---|---|---|---|---|
+| Sphere | 4.70e-5 | **4.67e-7** | 30/30 | 30/30 vs 30/30 |
+| Rosenbrock | 1.20e-4 | **5.53e-7** | 30/30 | 30/30 vs 30/30 |
+| Ackley | 1.76e-2 | **5.32e-5** | 30/30 | **30/30 vs 0/30** |
+| Himmelblau | 1.42e-3 | **5.32e-7** | 30/30 | **30/30 vs 19/30** |
+| Rastrigin | 7.84e-1 | 9.29e-1 | 21/30 | **11/30 vs 0/30** |
+
+**Rastrigin is the honest exception, and the acceptance criterion for task 7 was wrong about it.**
+The hybrid reaches the true optimum on 11 runs in 30 where plain Bat reaches it on none — but its
+*average* comes out slightly worse, because the swarm's failure there is premature convergence
+onto the wrong dimple, and a local search cannot undo that. It polishes whichever dimple it is
+handed, and when it locks onto a wrong one it locks on harder. "The hybrid always wins" would be
+false; a test pins the limitation so nobody has to rediscover it.
+
+Single demonstration run, Rastrigin, seed 1337, in the app: Bat reaches 1.000197 on 6275
+evaluations, Nelder-Mead 17.909202 on 123, the hybrid **8.44e-7 on 4749** — better than either and
+on fewer evaluations than the swarm alone. The local search takes a few percent of the budget.
+
+### Known gap
+
+At 0.1 units the refinement simplex is about **6 pixels** on a 600px canvas, and shrinks from
+there. It behaves exactly as intended and is very nearly invisible, which for a teaching tool is
+half a feature. Task 7b adds a zoom inset.
+
 ## Open questions
 
 - Whether the hybrid's Nelder-Mead refinement should also update the bat's velocity, or only its

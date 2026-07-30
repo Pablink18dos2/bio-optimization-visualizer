@@ -7,6 +7,7 @@
  */
 
 import { BAT_DEFAULTS, createBatOptimizer } from "../core/bat";
+import { HYBRID_DEFAULTS, createHybridOptimizer, hybridStepBudget } from "../core/hybrid";
 import { NELDER_MEAD_DEFAULTS, createNelderMeadOptimizer } from "../core/nelder-mead";
 import type { Objective } from "../core/objective";
 import type { Rng } from "../core/rng";
@@ -37,6 +38,14 @@ export const ALGORITHMS: readonly AlgorithmOption[] = [
       "A triangle that reflects, stretches and squeezes downhill. Refines beautifully and explores not at all.",
     maxIterations: NELDER_MEAD_DEFAULTS.maxIterations,
     create: (objective, rng) => createNelderMeadOptimizer(objective, NELDER_MEAD_DEFAULTS, rng),
+  },
+  {
+    id: "hybrid",
+    name: "Hybrid (Bat + Nelder-Mead)",
+    summary:
+      "The swarm searches; every 25 iterations a simplex opens over the best bat and refines it. A few percent of the evaluations, spent where they count.",
+    maxIterations: hybridStepBudget(HYBRID_DEFAULTS),
+    create: (objective, rng) => createHybridOptimizer(objective, HYBRID_DEFAULTS, rng),
   },
 ];
 

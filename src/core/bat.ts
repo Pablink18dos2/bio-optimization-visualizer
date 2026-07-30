@@ -92,13 +92,30 @@ interface Bat {
   pulseRate: number;
 }
 
+export interface BatOptimizer extends Optimizer {
+  /**
+   * Hands the swarm a point discovered somewhere else. If it beats the best bat, that bat moves
+   * there; otherwise nothing happens. Returns whether it was taken.
+   *
+   * This is the only door the hybrid needs into the swarm, and it is deliberately narrow: the
+   * hybrid can improve a bat, and can do nothing else. Velocity is left alone — the refinement
+   * moves the bat a very short distance, so whatever it was doing before is still roughly true,
+   * and rewriting it would be the hybrid inventing swarm behaviour of its own.
+   */
+  offerToBest(point: Evaluated): boolean;
+}
+
 const INITIAL_PHASE: Phase = {
   id: "bat-init",
   label: "Roost scattered",
   detail: "The bats are placed at random across the domain, at rest and at full loudness.",
 };
 
-export function createBatOptimizer(objective: Objective, params: BatParams, rng: Rng): Optimizer {
+export function createBatOptimizer(
+  objective: Objective,
+  params: BatParams,
+  rng: Rng,
+): BatOptimizer {
   if (params.populationSize < 1) {
     throw new Error(`Need at least one bat, got ${params.populationSize}`);
   }
@@ -164,6 +181,31 @@ export function createBatOptimizer(objective: Objective, params: BatParams, rng:
   return {
     get state(): OptimizerState {
       return state;
+    },
+
+    offerToBest(point: Evaluated): boolean {
+      let leader = bats[0];
+      if (!leader) {
+        return false;
+      }
+      for (const bat of bats) {
+        if (bat.value < leader.value) {
+          leader = bat;
+        }
+      }
+
+      if (!(point.value < leader.value)) {
+        return false;
+      }
+
+      leader.x = point.x;
+      leader.y = point.y;
+      leader.value = point.value;
+      best = { x: point.x, y: point.y, value: point.value };
+
+      checkTermination();
+      state = snapshot();
+      return true;
     },
 
     step(): OptimizerState {

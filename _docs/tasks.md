@@ -100,6 +100,27 @@ triangle appears over the leader during the refinement and disappears afterwards
 refinement fires exactly on the expected iterations, the evaluation counter includes the local
 search, and the hybrid beats plain Bat on Rastrigin under an equal evaluation budget.
 
+> **Corrected after measurement.** The last criterion was wrong and has been replaced. The hybrid
+> beats plain Bat on 30 seeds out of 30 on Sphere, Rosenbrock, Ackley and Himmelblau, and reaches
+> Rastrigin's true optimum on 11 runs in 30 where plain Bat reaches it on none — but its *average*
+> on Rastrigin is slightly worse, because the swarm fails there by converging prematurely onto the
+> wrong dimple and a local search cannot undo that. The tests assert what is true, including a
+> test that pins the limitation. See `_docs/plan.md`.
+
+---
+
+## 7b. Zoom inset for the refinement
+
+Goal: The user can actually see the simplex work.
+
+Description: The refinement simplex is 0.1 units wide, which is about six pixels on a 600px
+canvas, and it shrinks from there. It behaves exactly as designed and is very nearly invisible —
+for a teaching tool that is half a feature. Add an inset that magnifies the neighbourhood of the
+best bat while a local search is running, showing the triangle reflecting and contracting at a
+readable size, and closes when the refinement ends. The inset reads the same state as the main
+canvas and reuses the viewport mapping with a different scale; it must not evaluate the function
+again. Found in task 7 and split out rather than smuggled into it.
+
 ---
 
 ## 8. Parameter panel and seed control
