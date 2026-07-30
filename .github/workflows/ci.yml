@@ -1,6 +1,5 @@
-# CI mínimo. Adapta los pasos a tu stack.
-# Criterio 11 del proyecto final: 1 punto si ejecuta tests,
-# 2 puntos si además despliega cuando los tests pasan.
+# Runs the same three commands a developer runs locally, in the same order.
+# If this passes and your machine does not, the difference is your machine.
 
 name: CI
 
@@ -12,39 +11,58 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
-      # --- Python + uv (por defecto) ---
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/setup-node@v4
         with:
-          enable-cache: true
+          node-version: "22"
+          cache: npm
 
-      - name: Install dependencies
-        run: uv sync
+      # `npm ci` rather than `npm install`: it installs exactly what the lockfile says and fails
+      # if the lockfile and package.json disagree, which is the point of running it here.
+      - name: Install
+        run: npm ci
 
-      - name: Run tests
-        run: uv run pytest
+      - name: Typecheck
+        run: npm run typecheck
 
-      # --- Node (descomenta si tienes frontend) ---
-      # - uses: actions/setup-node@v4
-      #   with:
-      #     node-version: '22'
-      #     cache: npm
-      #     cache-dependency-path: frontend/package-lock.json
-      # - run: npm ci
-      #   working-directory: frontend
-      # - run: npm test
-      #   working-directory: frontend
+      - name: Test
+        run: npm test
 
-  # --- Despliegue: descomenta cuando tengas plataforma elegida ---
-  # deploy:
-  #   needs: test
-  #   if: github.ref == 'refs/heads/main'
-  #   runs-on: ubuntu-latest
-  #   steps:
-  #     - uses: actions/checkout@v4
-  #     - name: Deploy
-  #       run: echo "Render / Fly.io / Railway / Cloud Run"
-  #       env:
-  #         DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+      - name: Build
+        run: npm run build
+
+      # Proof the build is publishable, and a place to look when something breaks.
+      - name: Upload the built site
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          retention-days: 7
+
+# --- Deployment ---------------------------------------------------------------
+#
+# Deliberately not wired up. Deploying publishes a URL, which is the owner's call and not a
+# side effect of a green build. To turn it on: create the Vercel project, add VERCEL_TOKEN,
+# VERCEL_ORG_ID and VERCEL_PROJECT_ID to the repository secrets, and uncomment the job below.
+#
+# The site is fully static — `npm run build` produces `dist/` and nothing else is required — so
+# GitHub Pages, Netlify or Cloudflare Pages would work just as well.
+#
+# deploy:
+#   needs: test
+#   if: github.ref == 'refs/heads/main'
+#   runs-on: ubuntu-latest
+#   steps:
+#     - uses: actions/checkout@v4
+#     - uses: actions/setup-node@v4
+#       with:
+#         node-version: "22"
+#         cache: npm
+#     - run: npm ci
+#     - run: npx vercel deploy --prod --yes --token=${{ secrets.VERCEL_TOKEN }}
+#       env:
+#         VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+#         VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
