@@ -158,6 +158,8 @@ export interface NumberFieldConfig {
   readonly max?: number;
   readonly step?: number;
   readonly description?: string;
+  /** Sits beside the input on the same row — a button that acts on it, usually. */
+  readonly trailing?: HTMLElement;
   onCommit(value: number): void;
 }
 
@@ -197,7 +199,16 @@ export function numberField(config: NumberFieldConfig): NumberField {
     }
   });
 
-  root.append(label, input);
+  root.append(label);
+
+  if (config.trailing) {
+    const row = document.createElement("div");
+    row.className = "field__row";
+    row.append(input, config.trailing);
+    root.append(row);
+  } else {
+    root.append(input);
+  }
 
   if (config.description) {
     const description = document.createElement("p");

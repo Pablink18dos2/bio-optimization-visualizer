@@ -76,12 +76,13 @@ body {
 /* --- Page shell ------------------------------------------------------------ */
 
 #app {
-  max-width: 1040px;
+  max-width: 1320px;
   margin: 0 auto;
   padding: var(--space-8) var(--space-4);
 }
 
 .masthead {
+  max-width: 78ch;
   margin-bottom: var(--space-6);
 }
 
@@ -89,25 +90,58 @@ body {
   margin: 0;
   font-size: 28px;
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
-.masthead__subtitle {
-  margin: var(--space-1) 0 0;
-  color: var(--text-muted);
+.masthead__lede {
+  margin: var(--space-2) 0 0;
+  color: var(--text-secondary);
+  font-size: 16px;
 }
 
-/* Grid, not flex: two columns that do not depend on content width. */
+/*
+ * Grid, not flex: three columns whose widths do not depend on their content. The stage is a
+ * fixed 600 because the canvas is, and the other two share what is left.
+ */
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-columns: 600px minmax(280px, 1fr) minmax(280px, 1fr);
   gap: var(--space-6);
   align-items: start;
 }
 
-@media (max-width: 900px) {
+/* Two columns: the detail folds in under the controls. */
+@media (max-width: 1240px) {
+  .layout {
+    grid-template-columns: 600px minmax(300px, 1fr);
+  }
+
+  .column--detail {
+    grid-column: 2;
+  }
+}
+
+/* One column: everything stacks, and the canvas gives up its fixed width. */
+@media (max-width: 960px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .column--detail {
+    grid-column: 1;
+  }
+
+  .stage__canvas,
+  .chart__canvas {
+    width: 100% !important;
+    height: auto !important;
+  }
+}
+
+.column {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
 }
 
 /* --- Stage ---------------------------------------------------------------- */
@@ -169,12 +203,6 @@ body {
   accent-color: var(--accent);
   width: 16px;
   height: 16px;
-}
-
-.sidebar {
-  display: grid;
-  gap: var(--space-4);
-  align-content: start;
 }
 
 /* --- Refinement inset --------------------------------------------------- */
@@ -316,11 +344,11 @@ body {
   font: inherit;
 }
 
-.seed-row {
+.field__row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-2);
-  align-items: end;
+  align-items: center;
 }
 
 .parameters__list {

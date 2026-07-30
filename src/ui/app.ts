@@ -190,8 +190,10 @@ export function mountApp(root: HTMLElement): void {
     summary.hidden = false;
   }
 
-  const subtitle = document.createElement("p");
-  subtitle.className = "masthead__subtitle";
+  // The algorithm's one-liner lives next to the control that chooses it, not in the masthead.
+  // The masthead's job is to say what the page is to someone who just arrived.
+  const algorithmNote = document.createElement("p");
+  algorithmNote.className = "field__description";
 
   function paint(): void {
     // The landscape is already at device resolution: blit it 1:1, then draw the agents in CSS
@@ -214,7 +216,7 @@ export function mountApp(root: HTMLElement): void {
 
     phaseLabel.textContent = state.phase.label;
     phaseDetail.textContent = state.phase.detail;
-    subtitle.textContent = algorithm.summary;
+    algorithmNote.textContent = algorithm.summary;
 
     canvas.setAttribute(
       "aria-label",
@@ -318,7 +320,6 @@ export function mountApp(root: HTMLElement): void {
     onChange: (id) => {
       benchmark = getBenchmark(id);
       repaintLandscape();
-      heading.textContent = benchmark.name;
       functionNote.textContent = benchmark.description;
       restart();
     },
@@ -339,22 +340,23 @@ export function mountApp(root: HTMLElement): void {
     },
   });
 
-  const seedInput = numberField({
-    label: "Seed",
-    value: seed,
-    step: 1,
-    description: "The same seed replays the identical run. Change it to see a different one.",
-    onCommit: (value) => {
-      seed = Math.round(value);
-      restart();
-    },
-  });
-
   const newSeedButton = button("New seed", "secondary", () => {
     // Math.random is fine here — picking a seed is a user action, not part of any algorithm.
     seed = Math.floor(Math.random() * 2 ** 31);
     seedInput.set(seed);
     restart();
+  });
+
+  const seedInput = numberField({
+    label: "Seed",
+    value: seed,
+    step: 1,
+    description: "The same seed replays the identical run. Change it to see a different one.",
+    trailing: newSeedButton,
+    onCommit: (value) => {
+      seed = Math.round(value);
+      restart();
+    },
   });
 
   const defaultsButton = button("Restore defaults", "secondary", () => {
@@ -375,10 +377,7 @@ export function mountApp(root: HTMLElement): void {
   });
 
   const setup = panel("Setup");
-  const seedRow = document.createElement("div");
-  seedRow.className = "seed-row";
-  seedRow.append(seedInput.root, newSeedButton);
-  setup.body.append(functionField, functionNote, algorithmField, seedRow);
+  setup.body.append(functionField, functionNote, algorithmField, algorithmNote, seedInput.root);
 
   const run = panel("Run");
   const readouts = document.createElement("div");
@@ -403,11 +402,18 @@ export function mountApp(root: HTMLElement): void {
 
   const heading = document.createElement("h1");
   heading.className = "masthead__title";
-  heading.textContent = benchmark.name;
+  heading.textContent = "Bio-Inspired Optimization Visualizer";
+
+  const lede = document.createElement("p");
+  lede.className = "masthead__lede";
+  lede.textContent =
+    "A swarm that explores but cannot refine, a simplex that refines but cannot explore, and " +
+    "a hybrid that does both. On the map, the lightest colour is the lowest value and the white " +
+    "ring marks where the true minimum actually is.";
 
   const masthead = document.createElement("header");
   masthead.className = "masthead";
-  masthead.append(heading, subtitle);
+  masthead.append(heading, lede);
 
   const chart = panel("Convergence");
   chart.root.classList.add("chart");
@@ -434,13 +440,19 @@ export function mountApp(root: HTMLElement): void {
   stage.className = "stage";
   stage.append(canvas, colorBar, chart.root);
 
-  const sidebar = document.createElement("div");
-  sidebar.className = "sidebar";
-  sidebar.append(setup.root, run.root, inset.root, parameters.root);
+  // Three columns on a wide screen — what you watch, what you drive, and the detail. Two
+  // columns fold the last pair together; one column stacks the lot.
+  const controlsColumn = document.createElement("div");
+  controlsColumn.className = "column column--controls";
+  controlsColumn.append(setup.root, run.root);
+
+  const detailColumn = document.createElement("div");
+  detailColumn.className = "column column--detail";
+  detailColumn.append(inset.root, parameters.root);
 
   const layout = document.createElement("div");
   layout.className = "layout";
-  layout.append(stage, sidebar);
+  layout.append(stage, controlsColumn, detailColumn);
 
   root.append(masthead, layout);
 

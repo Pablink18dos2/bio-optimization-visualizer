@@ -150,10 +150,25 @@ Describe each one once here; reuse it rather than inventing a variant.
 
 ## Layout
 
-Desktop-first, per the plan's non-goals. CSS Grid, not flex hacks: landscape canvas on the left
-taking the available space, controls in a fixed-width right column, convergence chart and
-readouts below the landscape. The landscape canvas is **square** — the functions have square
-domains and a stretched canvas would distort the contours into a lie.
+Desktop-first, per the plan's non-goals. CSS Grid, not flex hacks, and columns whose widths do
+not depend on their content.
+
+**Three columns above 1240px:** the stage (landscape, colour bar, convergence chart) at a fixed
+600px because the canvas is; then what you drive (Setup, Run); then the detail (refinement inset,
+Parameters). Below 1240px the detail folds under the controls; below 960px everything stacks and
+the canvases give up their fixed width.
+
+The split is by role, not by size. Two columns put the whole control surface in one very tall
+stack beside a short stage — 1400px of panel against 850px of picture, with the difference left
+as dead space. Three columns brought that to 952 / 934 / 1102, which is close enough that nothing
+reads as abandoned.
+
+The landscape canvas is **square** — the functions have square domains and a stretched canvas
+would distort the contours into a lie.
+
+**The masthead says what the page is**, not what is currently loaded. The function's description
+and the algorithm's one-line summary belong beside the selects that choose them, where someone
+changing the setting can read what they are choosing.
 
 ## Rules
 
