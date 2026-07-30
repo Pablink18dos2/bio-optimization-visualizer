@@ -43,6 +43,15 @@ The interesting one is the **negative** test: plain Nelder-Mead should *fail* to
 optimum of Rastrigin from a deliberately bad start. That failure is the reason the hybrid exists,
 so it is worth locking down.
 
+### Sweeps: collect, then assert once
+
+A test that walks tens of thousands of agent positions must **collect the violations into an array
+and assert `expect(violations).toEqual([])`**, not call `expect()` per coordinate. Vitest's
+`expect` is expensive: the bounds sweep written the naive way made 45,000 calls, took 5.4 seconds
+and started tripping the 5-second default timeout intermittently — a test that fails only on a
+slow machine is worse than one that fails always. Collecting also produces a message that names
+the offending point, where a bare `toBeLessThanOrEqual` on the 12,000th agent tells you nothing.
+
 ## What not to do
 
 - Do not weaken or delete an existing test to make a new one pass. If a test is genuinely wrong,

@@ -111,55 +111,72 @@ describe("the evaluation counter", () => {
   });
 });
 
+// These sweeps look at tens of thousands of agent positions. Collecting the violations and
+// asserting once, rather than calling expect() per coordinate, keeps them fast enough not to trip
+// the timeout on a slow machine — and names the offender when one appears, which a bare
+// `toBeLessThanOrEqual` on the 12000th agent does not.
+
 describe("monotonicity", () => {
   it("never lets the best value get worse", () => {
     for (const fn of [SPHERE, ROSENBROCK, RASTRIGIN]) {
       const states = run(build(fn, { maxIterations: 400 }), 200);
+      const regressions: string[] = [];
+
       for (let i = 1; i < states.length; i += 1) {
         const previous = states[i - 1];
         const current = states[i];
-        expect(previous).toBeDefined();
-        expect(current).toBeDefined();
-        if (previous && current) {
-          expect(current.best.value).toBeLessThanOrEqual(previous.best.value);
+        if (previous && current && current.best.value > previous.best.value) {
+          regressions.push(
+            `${fn.name} iteration ${current.iteration}: ${previous.best.value} -> ${current.best.value}`,
+          );
         }
       }
+
+      expect(regressions).toEqual([]);
     }
   });
 
   it("keeps the reported best consistent with the swarm it describes", () => {
-    for (const state of run(build(RASTRIGIN), 80)) {
-      const lowest = Math.min(...state.agents.map((agent) => agent.value));
-      expect(state.best.value).toBeLessThanOrEqual(lowest);
-    }
+    const disagreements = run(build(RASTRIGIN), 80)
+      .filter((state) => state.best.value > Math.min(...state.agents.map((a) => a.value)))
+      .map((state) => `iteration ${state.iteration}`);
+
+    expect(disagreements).toEqual([]);
   });
 });
 
 describe("bounds", () => {
   it("keeps every bat inside the domain on every function", () => {
     for (const fn of [SPHERE, ROSENBROCK, RASTRIGIN]) {
+      const outside = (value: number): boolean => value < fn.domain.min || value > fn.domain.max;
+      const escapes: string[] = [];
+
       for (const state of run(build(fn, { maxIterations: 400 }), 150)) {
-        for (const agent of state.agents) {
-          expect(agent.x).toBeGreaterThanOrEqual(fn.domain.min);
-          expect(agent.x).toBeLessThanOrEqual(fn.domain.max);
-          expect(agent.y).toBeGreaterThanOrEqual(fn.domain.min);
-          expect(agent.y).toBeLessThanOrEqual(fn.domain.max);
+        for (const point of [...state.agents, state.best]) {
+          if (outside(point.x) || outside(point.y)) {
+            escapes.push(`${fn.name} iteration ${state.iteration}: (${point.x}, ${point.y})`);
+          }
         }
-        expect(state.best.x).toBeGreaterThanOrEqual(fn.domain.min);
-        expect(state.best.x).toBeLessThanOrEqual(fn.domain.max);
       }
+
+      expect(escapes).toEqual([]);
     }
   });
 
   it("holds velocity under its ceiling", () => {
     const fn = RASTRIGIN;
     const limit = BAT_DEFAULTS.velocityLimit * (fn.domain.max - fn.domain.min);
+    const breaches: string[] = [];
+
     for (const state of run(build(fn, { maxIterations: 400 }), 150)) {
       for (const agent of state.agents) {
-        expect(Math.abs(agent.vx)).toBeLessThanOrEqual(limit);
-        expect(Math.abs(agent.vy)).toBeLessThanOrEqual(limit);
+        if (Math.abs(agent.vx) > limit || Math.abs(agent.vy) > limit) {
+          breaches.push(`iteration ${state.iteration}: (${agent.vx}, ${agent.vy}) over ${limit}`);
+        }
       }
     }
+
+    expect(breaches).toEqual([]);
   });
 });
 

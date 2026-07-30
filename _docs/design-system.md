@@ -82,6 +82,9 @@ pair above.
 - **Bats** — `--bats` filled dots, radius 4px (≥8px diameter, per the mark spec).
 - **Best-so-far bat** — same `--bats` colour, radius 7px, plus a 2px ring. Emphasis is size and
   ring, never a new hue: colour follows the entity, not its rank.
+- **Velocity vectors** — 1px lines in `rgba(217, 89, 38, 0.3)`, from the bat along its velocity.
+  A supporting cue, so it stays quieter than the mark it annotates. At full opacity a converged
+  swarm reads as a starburst that shouts louder than the data underneath it.
 - **Simplex** — `--simplex`, 2px edges with the three vertices as 5px dots, fill at 12% opacity.
 - **Known global optimum** — this is ground truth, not data: a hollow 10px ring in `--text` with
   no fill. Annotations wear ink; only agents wear series colour.

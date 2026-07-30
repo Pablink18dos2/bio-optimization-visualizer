@@ -47,15 +47,23 @@ describe.each(BENCHMARKS.map((fn) => [fn.name, fn] as const))("%s", (_name, fn) 
 
   it("is finite across its domain", () => {
     // A NaN anywhere would paint a hole in the heatmap and poison every comparison after it.
+    // Collected and asserted once so the sweep stays cheap and names the offending point.
     const steps = 40;
     const span = fn.domain.max - fn.domain.min;
+    const broken: string[] = [];
+
     for (let i = 0; i <= steps; i += 1) {
       for (let j = 0; j <= steps; j += 1) {
         const x = fn.domain.min + (span * i) / steps;
         const y = fn.domain.min + (span * j) / steps;
-        expect(Number.isFinite(fn.evaluate(x, y))).toBe(true);
+        const value = fn.evaluate(x, y);
+        if (!Number.isFinite(value)) {
+          broken.push(`(${x}, ${y}) = ${value}`);
+        }
       }
     }
+
+    expect(broken).toEqual([]);
   });
 
   it("carries a description and a name", () => {

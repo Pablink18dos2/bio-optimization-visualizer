@@ -1,6 +1,6 @@
 /*
- * Design tokens. Transcribed from _docs/design-system.md — that file is the source of truth.
- * Do not write a raw hex value anywhere else in the project: reference a token.
+ * Design tokens and components. Transcribed from _docs/design-system.md — that file is the
+ * source of truth. Do not write a raw hex value anywhere else in the project: reference a token.
  *
  * Dark only, deliberately. See the "Mode" section of the design system.
  */
@@ -73,63 +73,209 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* --- Scaffold placeholder. Task 5 replaces this with the real layout. --- */
+/* --- Page shell ------------------------------------------------------------ */
 
-.scaffold {
-  max-width: 1000px;
+#app {
+  max-width: 1040px;
   margin: 0 auto;
   padding: var(--space-8) var(--space-4);
 }
 
-.scaffold h1 {
+.masthead {
+  margin-bottom: var(--space-6);
+}
+
+.masthead__title {
+  margin: 0;
   font-size: 28px;
   font-weight: 600;
-  margin: 0 0 var(--space-2);
 }
 
-.scaffold p {
-  color: var(--text-secondary);
-  margin: 0 0 var(--space-4);
+.masthead__subtitle {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
 }
 
-.scaffold code {
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  padding: 0 var(--space-1);
-}
-
-.preview-grid {
+/* Grid, not flex: two columns that do not depend on content width. */
+.layout {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: var(--space-6);
+  align-items: start;
 }
 
-.preview-card {
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* --- Stage ---------------------------------------------------------------- */
+
+.stage {
   display: grid;
   gap: var(--space-2);
   justify-items: start;
-  margin: 0;
+}
+
+.stage__canvas {
+  display: block;
+  /* Square, because the domains are square and a stretched canvas would bend the contours. */
+  aspect-ratio: 1;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+}
+
+.stage__colorbar {
+  display: block;
+  max-width: 100%;
+}
+
+/* --- Panel -------------------------------------------------------------- */
+
+.panel {
   padding: var(--space-4);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
 
-.preview-card canvas {
-  display: block;
-  max-width: 100%;
-  border-radius: var(--radius-control);
-}
-
-.preview-title {
+.panel__title {
+  margin: 0 0 var(--space-3);
   font-size: 16px;
   font-weight: 600;
 }
 
-.preview-description {
+.panel__body {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* --- Buttons ------------------------------------------------------------ */
+
+.button {
+  height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.button--primary {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.button--secondary {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.button--secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.button--danger {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.transport {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* --- Fields ------------------------------------------------------------- */
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.field__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.field__label {
+  font-weight: 600;
+}
+
+.field__value {
+  color: var(--text-secondary);
+  font-size: 16px;
+}
+
+.field__range {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.field__description {
   margin: 0;
   color: var(--text-muted);
   font-size: 12px;
+}
+
+/* --- Readouts ----------------------------------------------------------- */
+
+.readouts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.readout {
+  display: grid;
+  gap: 2px;
+}
+
+.readout__label {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.readout__value {
+  font-size: 16px;
+}
+
+/* --- Phase (provisional; task 10 builds the real narrator) -------------- */
+
+.phase {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.phase__label {
+  margin: 0;
+  font-weight: 600;
+}
+
+.phase__detail {
+  margin: var(--space-1) 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.status {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.status:empty {
+  display: none;
 }

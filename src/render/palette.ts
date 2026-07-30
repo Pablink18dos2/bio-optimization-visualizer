@@ -34,6 +34,8 @@ export const CANVAS_COLORS = {
   markOutline: "rgba(13, 13, 13, 0.65)",
   contour: "rgba(13, 13, 13, 0.32)",
   bats: "#d95926",
+  /** The same hue at low alpha, for velocity vectors — a supporting cue, not a second series. */
+  batsFaint: "rgba(217, 89, 38, 0.3)",
   simplex: "#199e70",
   surface: "#1a1a19",
   text: "#ffffff",
