@@ -1,24 +1,146 @@
 import { describe, expect, it } from "vitest";
 
-import { SPHERE_BOUND, sphere } from "../../src/core/functions";
+import {
+  ACKLEY,
+  BENCHMARKS,
+  HIMMELBLAU,
+  RASTRIGIN,
+  ROSENBROCK,
+  SPHERE,
+  getBenchmark,
+} from "../../src/core/functions";
+import type { BenchmarkId } from "../../src/core/functions";
 
-describe("sphere", () => {
-  it("is zero at its global minimum", () => {
-    expect(sphere(0, 0)).toBe(0);
+describe.each(BENCHMARKS.map((fn) => [fn.name, fn] as const))("%s", (_name, fn) => {
+  it("reaches its stated optimal value at every stated optimum", () => {
+    for (const optimum of fn.optima) {
+      expect(fn.evaluate(optimum.x, optimum.y)).toBeCloseTo(fn.optimalValue, 6);
+    }
   });
 
-  it("grows with distance from the origin", () => {
-    expect(sphere(1, 0)).toBeLessThan(sphere(2, 0));
-    expect(sphere(0, 3)).toBeLessThan(sphere(0, 4));
+  it("really is a minimum — every direction out of it climbs", () => {
+    // The value at the optimum is the reference, not `optimalValue`: Himmelblau's coordinates
+    // are irrational and stored rounded, so its floor sits a hair above zero.
+    const radius = 0.05;
+    for (const optimum of fn.optima) {
+      const floor = fn.evaluate(optimum.x, optimum.y);
+      for (let step = 0; step < 8; step += 1) {
+        const angle = (step / 8) * 2 * Math.PI;
+        const value = fn.evaluate(
+          optimum.x + radius * Math.cos(angle),
+          optimum.y + radius * Math.sin(angle),
+        );
+        expect(value).toBeGreaterThan(floor);
+      }
+    }
   });
 
-  it("is symmetric about both axes", () => {
-    expect(sphere(-1.5, 2.5)).toBeCloseTo(sphere(1.5, -2.5), 12);
+  it("has a square domain that contains all of its optima", () => {
+    expect(fn.domain.min).toBeLessThan(fn.domain.max);
+    for (const optimum of fn.optima) {
+      expect(optimum.x).toBeGreaterThanOrEqual(fn.domain.min);
+      expect(optimum.x).toBeLessThanOrEqual(fn.domain.max);
+      expect(optimum.y).toBeGreaterThanOrEqual(fn.domain.min);
+      expect(optimum.y).toBeLessThanOrEqual(fn.domain.max);
+    }
   });
 
-  it("peaks at the corners of its domain", () => {
-    const corner = sphere(SPHERE_BOUND, SPHERE_BOUND);
-    expect(sphere(0, 0)).toBeLessThan(corner);
-    expect(sphere(-SPHERE_BOUND, -SPHERE_BOUND)).toBeCloseTo(corner, 12);
+  it("is finite across its domain", () => {
+    // A NaN anywhere would paint a hole in the heatmap and poison every comparison after it.
+    const steps = 40;
+    const span = fn.domain.max - fn.domain.min;
+    for (let i = 0; i <= steps; i += 1) {
+      for (let j = 0; j <= steps; j += 1) {
+        const x = fn.domain.min + (span * i) / steps;
+        const y = fn.domain.min + (span * j) / steps;
+        expect(Number.isFinite(fn.evaluate(x, y))).toBe(true);
+      }
+    }
+  });
+
+  it("carries a description and a name", () => {
+    expect(fn.name.length).toBeGreaterThan(0);
+    expect(fn.description.length).toBeGreaterThan(20);
+  });
+});
+
+describe("individual shapes", () => {
+  it("sphere is symmetric about both axes", () => {
+    expect(SPHERE.evaluate(-1.5, 2.5)).toBeCloseTo(SPHERE.evaluate(1.5, -2.5), 12);
+  });
+
+  it("rosenbrock's valley floor is far cheaper than its walls", () => {
+    // (0.5, 0.25) sits on the parabola y = x^2, so only the (1 - x)^2 term is left.
+    const onFloor = ROSENBROCK.evaluate(0.5, 0.25);
+    const offFloor = ROSENBROCK.evaluate(0.5, 1.25);
+    expect(onFloor).toBeCloseTo(0.25, 12);
+    expect(offFloor).toBeGreaterThan(onFloor * 100);
+  });
+
+  it("rastrigin has a local minimum at every integer lattice point", () => {
+    // This is what defeats a pure local search, so it is worth pinning down.
+    expect(RASTRIGIN.evaluate(1, 0)).toBeCloseTo(1, 12);
+    expect(RASTRIGIN.evaluate(2, 2)).toBeCloseTo(8, 12);
+    expect(RASTRIGIN.evaluate(1.5, 0)).toBeGreaterThan(RASTRIGIN.evaluate(1, 0));
+  });
+
+  it("ackley rewards walking away from its own optimum", () => {
+    // The trap, made concrete: the ring of local minima near x = 0.95 sits *below* a point
+    // twice as close to the true answer, so a downhill searcher at x = 0.5 leaves.
+    expect(ACKLEY.evaluate(0.95, 0)).toBeLessThan(ACKLEY.evaluate(0.5, 0));
+  });
+
+  it("ackley ripples into a local minimum near every integer", () => {
+    const step = 0.005;
+    let minima = 0;
+    for (let x = 0.2; x < 5; x += step) {
+      const here = ACKLEY.evaluate(x, 0);
+      if (here < ACKLEY.evaluate(x - step, 0) && here < ACKLEY.evaluate(x + step, 0)) {
+        minima += 1;
+      }
+    }
+    expect(minima).toBeGreaterThanOrEqual(4);
+  });
+
+  it("ackley hides its global minimum in a narrow hole", () => {
+    // A quarter of a unit out of a 10-unit domain and the value has already climbed clear of
+    // the floor. Nothing points at the hole until you are inside it.
+    expect(ACKLEY.evaluate(0, 0)).toBeCloseTo(0, 12);
+    expect(ACKLEY.evaluate(0.25, 0)).toBeGreaterThan(1.5);
+  });
+
+  it("himmelblau has four minima of equal depth", () => {
+    expect(HIMMELBLAU.optima).toHaveLength(4);
+    for (const optimum of HIMMELBLAU.optima) {
+      expect(HIMMELBLAU.evaluate(optimum.x, optimum.y)).toBeLessThan(1e-6);
+    }
+  });
+
+  it("every other function has exactly one minimum", () => {
+    for (const fn of [SPHERE, ROSENBROCK, RASTRIGIN, ACKLEY]) {
+      expect(fn.optima).toHaveLength(1);
+    }
+  });
+});
+
+describe("the catalogue", () => {
+  it("holds the five functions from the plan, easiest first", () => {
+    expect(BENCHMARKS.map((fn) => fn.id)).toEqual([
+      "sphere",
+      "rosenbrock",
+      "rastrigin",
+      "ackley",
+      "himmelblau",
+    ]);
+  });
+
+  it("looks a function up by its id", () => {
+    for (const fn of BENCHMARKS) {
+      expect(getBenchmark(fn.id)).toBe(fn);
+    }
+  });
+
+  it("refuses an unknown id instead of returning undefined", () => {
+    expect(() => getBenchmark("gradient descent" as BenchmarkId)).toThrow(/unknown benchmark/i);
   });
 });

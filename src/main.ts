@@ -1,11 +1,13 @@
 /**
  * Entry point. Wires core, render and ui together.
  *
- * Right now there is nothing to wire: task 1 only proves the toolchain. Task 5 replaces this
- * placeholder with the landscape, the swarm and the transport controls.
+ * There is still nothing to wire: task 3 brings the landscape renderer and task 5 replaces this
+ * placeholder with the real layout, the swarm and the transport controls. For now it lists the
+ * catalogue, which is enough to prove the core module reaches the browser.
  */
 
-import { SPHERE_BOUND, sphere } from "./core/functions";
+import { BENCHMARKS } from "./core/functions";
+import { createRng } from "./core/rng";
 
 const app = document.querySelector<HTMLElement>("#app");
 
@@ -21,14 +23,24 @@ heading.textContent = "Bio-Inspired Optimization Visualizer";
 
 const status = document.createElement("p");
 status.textContent =
-  "Scaffold only. The Bat Algorithm, Nelder-Mead and the memetic hybrid arrive in tasks 4 to 7; " +
-  "the landscape and the transport controls in tasks 3 and 5.";
+  "Scaffold. The landscape arrives in task 3, the Bat Algorithm in task 4, and the transport " +
+  "controls in task 5.";
 
-const proof = document.createElement("p");
-proof.className = "tabular";
-proof.textContent =
-  `Toolchain check — sphere(0, 0) = ${sphere(0, 0)}, ` +
-  `sphere(${SPHERE_BOUND}, ${SPHERE_BOUND}) = ${sphere(SPHERE_BOUND, SPHERE_BOUND).toFixed(4)}`;
+const catalogue = document.createElement("ul");
+for (const fn of BENCHMARKS) {
+  const item = document.createElement("li");
+  const name = document.createElement("strong");
+  name.textContent = fn.name;
+  item.append(name, document.createTextNode(` — ${fn.description}`));
+  catalogue.append(item);
+}
 
-section.append(heading, status, proof);
+const seedCheck = document.createElement("p");
+seedCheck.className = "tabular";
+const rng = createRng(42);
+seedCheck.textContent = `Seed 42 always starts: ${[rng.next(), rng.next(), rng.next()]
+  .map((value) => value.toFixed(6))
+  .join(", ")}`;
+
+section.append(heading, status, catalogue, seedCheck);
 app.append(section);

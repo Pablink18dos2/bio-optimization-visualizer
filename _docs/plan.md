@@ -63,7 +63,7 @@ Catalogue:
 | Sphere | [-5.12, 5.12]² | (0,0) = 0 | Convex and unimodal — the sanity check. Everything solves it. |
 | Rosenbrock | [-2.048, 2.048]² | (1,1) = 0 | Curved narrow valley: easy to enter, hard to follow. |
 | Rastrigin | [-5.12, 5.12]² | (0,0) = 0 | Regular grid of local minima — punishes pure local search. |
-| Ackley | [-5, 5]² | (0,0) = 0 | Near-flat outer plateau with a deep narrow hole in the middle. |
+| Ackley | [-5, 5]² | (0,0) = 0 | Rings of local minima on a gently sloping bowl, hole at the centre. Walking *away* from the optimum can improve your value. |
 | Himmelblau | [-5, 5]² | four minima = 0 | Four equally good optima — shows the swarm splitting or collapsing onto one. |
 
 ### Bat Algorithm
