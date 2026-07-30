@@ -3,11 +3,26 @@
 <!-- Loaded only for UI tasks. Linked from AGENTS.md.
      Purpose: stop the UI from drifting a little bit every session. -->
 
+Most of this screen is a data visualization, so the visualization rules come first and the
+chrome is built to stay out of their way. The palette below is **validated, not chosen** — the
+agent-mark colours were run through the colorblindness/contrast checks and pass all six on the
+dark surface (worst pair: deuteranopia ΔE 9.4, normal-vision ΔE 26.5, both marks above 3:1).
+Do not substitute a colour by eye.
+
 ## Stack
 
-- CSS: `<Tailwind / plain CSS / ...>`
-- Components: `<shadcn/ui / none / ...>`
-- Templates: `<Django templates / React / ...>`
+- CSS: plain CSS with custom properties. No framework, no utility classes.
+- Components: none — hand-written HTML controls.
+- Templates: none — one `index.html`, DOM built in `src/ui/`.
+- Everything visual that carries data is drawn on `<canvas>`; everything that carries a
+  control is real HTML (so it is focusable, labellable and keyboard-reachable for free).
+
+## Mode
+
+**Dark only.** One mode, deliberately selected — not a default and not an inverted light theme.
+The landscape fills most of the screen and a dark chrome keeps the colour ramp reading as
+luminous while the controls stay recessive. A light mode is not in the MVP; if it is ever added,
+every step below has to be re-picked and re-validated against the light surface, not flipped.
 
 ## Colours
 
@@ -15,33 +30,122 @@ Use only these. Do not introduce new colours without asking.
 
 | Token | Value | Used for |
 |---|---|---|
-| `<surface>` | `<#...>` | page background |
-| `<text>` | `<#...>` | body text |
-| `<accent>` | `<#...>` | primary actions |
-| `<danger>` | `<#...>` | destructive actions, errors |
+| `--page` | `#0d0d0d` | page background |
+| `--surface` | `#1a1a19` | panels, canvas surround, the chart surface |
+| `--text` | `#ffffff` | primary text |
+| `--text-secondary` | `#c3c2b7` | supporting text, narrator body |
+| `--text-muted` | `#898781` | axis labels, units, parameter hints |
+| `--gridline` | `#2c2c2a` | chart gridlines (hairline) |
+| `--axis` | `#383835` | chart baseline and axes |
+| `--border` | `rgba(255,255,255,0.10)` | hairline rings on panels and controls |
+| `--bats` | `#d95926` | the bat swarm, and the Bat/Hybrid convergence line |
+| `--simplex` | `#199e70` | the Nelder-Mead simplex, and its convergence line |
+| `--accent` | `#3987e5` | primary actions (Play), focus rings, selected states |
+| `--danger` | `#d03b3b` | destructive actions and errors |
+
+### The landscape colour scale
+
+**Sequential, one hue, blue.** Magnitude gets exactly one hue and never a rainbow — a rainbow
+would invent boundaries in the function that are not there.
+
+| step | hex | step | hex |
+|---|---|---|---|
+| 100 | `#cde2fb` | 450 | `#2a78d6` |
+| 200 | `#9ec5f4` | 550 | `#1c5cab` |
+| 300 | `#6da7ec` | 650 | `#104281` |
+| 400 | `#3987e5` | 700 | `#0d366b` |
+
+- **Lightest = the minimum. Darkest = the maximum.** The optimum glows and the eye goes
+  straight to it, which is exactly where the algorithms are trying to go.
+- Normalised per function over its own domain, **fixed for the whole run.** The scale must never
+  rescale while the user is watching — a colour that shifts under a stationary landscape makes
+  the animation unreadable.
+- Rastrigin and Ackley span several orders of magnitude, so map through `log1p` before
+  normalising, or the whole map goes flat dark with one pinprick of light.
+- Always ship the colour bar legend with the min and max values labelled. A sequential scale
+  without a legend is decoration.
+
+### Agent marks over the landscape
+
+The landscape is blue, so **no agent is ever blue.** The two agent colours are the validated
+pair above.
+
+- **Bats** — `--bats` filled dots, radius 4px (≥8px diameter, per the mark spec).
+- **Best-so-far bat** — same `--bats` colour, radius 7px, plus a 2px ring. Emphasis is size and
+  ring, never a new hue: colour follows the entity, not its rank.
+- **Simplex** — `--simplex`, 2px edges with the three vertices as 5px dots, fill at 12% opacity.
+- **Known global optimum** — this is ground truth, not data: a hollow 10px ring in `--text` with
+  no fill. Annotations wear ink; only agents wear series colour.
+
+Every mark gets a **1.5px `rgba(13,13,13,0.65)` outline**. The usual rule is a ring in the
+surface colour, but here the "surface" is a heatmap whose lightness changes underneath the
+mark — a fixed dark hairline is what actually keeps an orange dot legible over both the bright
+basin and the dark ridges.
+
+### The convergence chart
+
+- One series, so **no legend box** — the axis title names it.
+- The line takes the colour of the algorithm that produced it: `--bats` for Bat and for Hybrid,
+  `--simplex` for Nelder-Mead. In Hybrid, each local-search episode is marked with a small
+  `--simplex` tick on the line, so the reader sees the refinements land.
+- 2px line, no point markers on every sample, no area fill.
+- **One y-axis, always.** Best-so-far value only. Function evaluations are a text counter, never
+  a second scale — a dual-axis chart is the single most common way to mislead with a chart.
+- Gridlines in `--gridline` at hairline width, axes in `--axis`, tick labels in `--text-muted`
+  with `font-variant-numeric: tabular-nums`. The chrome must be quieter than the data.
+- Log-scale toggle, since every function's optimum is 0 and the last two orders of magnitude are
+  where the algorithms actually differ.
 
 ## Typography
 
-- Font: `<...>`
-- Scale: `<...>`
+- Font: `system-ui, -apple-system, "Segoe UI", sans-serif`. One family, no display face, no
+  webfont — a webfont here would be a network request for no gain.
+- Scale: 12 / 14 / 16 / 20 / 28 px. Body 14. Numeric readouts 16 with `tabular-nums`, so digits
+  stop jittering as the counters climb.
+- Weights: 400 body, 600 for labels and headings. Nothing else.
 
 ## Spacing
 
-- Base unit: `<4px / 8px>` — all spacing is a multiple of it
+- Base unit **4px** — every margin, padding and gap is a multiple of it.
+- Panel padding 16. Gap between control groups 12. Gap inside a group 8.
 
 ## Components
 
-<Describe each reusable component once, so the agent reuses it instead of
-inventing a new variant every session.>
+Describe each one once here; reuse it rather than inventing a variant.
 
-- **Button** — `<variants: primary, secondary, danger>`
-- **Form field** — `<label above, error message below in danger colour>`
-- **Empty state** — `<icon, one line of text, one action>`
+- **Button** — `primary` (filled `--accent`, for Play), `secondary` (transparent, `--border`
+  hairline, for Pause / Step / Reset), `danger` (`--danger`). 32px tall, 4px radius.
+- **Icon button** — 32×32, secondary styling. Still needs an accessible name.
+- **Parameter field** — label above, control (range or number), current value to the right in
+  tabular figures, one-line description below in `--text-muted`. The description is not
+  optional: this is a teaching tool and an unexplained greek letter teaches nothing.
+- **Select** — label above, native `<select>`. Native, so it is keyboard- and screen-reader-
+  correct without work.
+- **Readout** — a small label in `--text-muted` above a tabular-figures value in `--text`.
+- **Panel** — `--surface` background, 1px `--border` ring, 8px radius, 16px padding.
+- **Narrator** — panel with the phase name in 600 weight and one sentence in
+  `--text-secondary` below it.
+- **Colour bar legend** — the sequential ramp as a gradient strip with min and max labelled.
+
+## Layout
+
+Desktop-first, per the plan's non-goals. CSS Grid, not flex hacks: landscape canvas on the left
+taking the available space, controls in a fixed-width right column, convergence chart and
+readouts below the landscape. The landscape canvas is **square** — the functions have square
+domains and a stretched canvas would distort the contours into a lie.
 
 ## Rules
 
-- Every interactive element has a visible focus state
-- Every form field has a label
-- Every destructive action asks for confirmation
-- Every list has an empty state
-- Reuse an existing component before creating a new one
+- Every interactive element has a visible focus state — a 2px `--accent` outline with 2px offset.
+- Every form field has a label. Not a placeholder standing in for one.
+- Every destructive action asks for confirmation.
+- Every list has an empty state.
+- Reuse an existing component before creating a new one.
+- Canvases are sized for `devicePixelRatio`, or every line renders soft.
+- Respect `prefers-reduced-motion`: on that setting the run does not auto-play, and Step still
+  works. The animation is the content here, so it is not removed — it is put under the user's
+  finger.
+- Colour never carries meaning alone. The narrator names in words whatever the highlight is
+  showing.
+- Text wears text tokens, never a series colour. A coloured mark next to a label carries the
+  identity; the label itself stays in ink.

@@ -1,5 +1,10 @@
 # API
 
+> **Not used in the MVP.** This project is frontend-only: there is no backend, no `openapi.yaml`
+> and no endpoint to call. `AGENTS.md` deliberately does not link this file, so it is not loaded
+> in any session. It stays here for the v2 backend (saving and sharing runs), at which point
+> everything below applies again. If you are reading this during MVP work, you took a wrong turn.
+
 <!-- Loaded only for API tasks. Linked from AGENTS.md.
      Relevant from Module 2 onwards, when there is a frontend and a backend. -->
 

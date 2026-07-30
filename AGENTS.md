@@ -1,38 +1,55 @@
-# <PROJECT NAME>
+# Bio-Inspired Optimization Visualizer
 
-<One or two sentences: what this project is and who it is for.>
+A browser-only teaching tool that animates the Bat Algorithm, Nelder-Mead and a memetic hybrid
+of the two searching for the minimum of a 2D benchmark function, drawn as a top-down contour
+map. No backend, no database, no accounts.
+
+UI language is **English**. So are code, comments and commit messages.
 
 ## Commands
 
-<!-- TODO: replace with the real commands for your stack. Run each one yourself
-     before writing it down here. A command that does not work is worse than no
-     command: the agent will keep retrying it. -->
+- `npm install` - install dependencies
+- `npm run dev` - run the app locally (Vite dev server)
+- `npm test` - run the whole test suite (Vitest, single pass)
+- `npm test -- tests/core/bat.test.ts` - run one test file
+- `npm run typecheck` - TypeScript, no emit
+- `npm run build` - production build into `dist/`
 
-- `<uv sync>` - install dependencies
-- `<uv run pytest>` - run the whole test suite
-- `<uv run pytest tests/test_home.py>` - run one test file
-- `<uv run python manage.py runserver>` - run the app locally
+## Architecture
+
+One direction of dependency. `core` knows nothing about `render`, `render` knows nothing about
+`ui`. Nothing points back up.
+
+- `src/core/` - pure. No DOM, no canvas, no timers, **no `Math.random`** (use the seeded RNG).
+  Optimizers are step generators: `step()` advances exactly one iteration and returns the new state.
+- `src/render/` - draws a state onto a canvas. Never advances a run.
+- `src/ui/` - controls, parameter panel, narrator, animation loop.
+- `tests/` - Vitest, mirrors `src/core/`.
 
 ## Rules
 
-- Dependencies are added in `<pyproject.toml>`. Do not add one without asking.
+- **Zero runtime dependencies.** Dev dependencies go in `package.json`. Do not add either without asking.
+- Every objective-function call goes through the evaluation counter. No exceptions - it is the
+  metric the whole comparison rests on.
+- Play and Step call the same `step()`. Do not write a second code path for the animation.
 - Commit regularly.
-- Implement against the acceptance criteria in the issue. Do not change them.
+- Implement against the acceptance criteria in the task. Do not change them.
 - Prefer small, reviewable diffs.
 - Do not modify CI/CD, secrets, or deployment configuration without asking.
-- Do not close GitHub issues. Only the orchestrator closes issues.
+- Do not mark a task as done in `_docs/tasks.md`. Only the orchestrator does that.
 
 ## Documents
 
-- `_docs/plan.md` - what we are building and for whom
+- `_docs/plan.md` - what we are building and for whom. The spec; scope disputes end there.
+- `_docs/tasks.md` - the backlog, ordered. One task per session.
 - `_docs/process.md` - how work is organized, roles and lifecycle
 - Before writing tests, read `_docs/testing-guidelines.md`
 - For anything touching the UI, read `_docs/design-system.md`
-- For anything touching the API, read `_docs/api.md`
 
 ## Backlog
 
-Tasks are GitHub issues. The issue is the source of truth for what to build.
+Tasks live in `_docs/tasks.md`, in order, one per session. There is no GitHub repo yet; when
+there is, the issues become the source of truth and that file gets deleted.
 
 <!-- Keep this file SHORT. It is loaded in every single session.
      Everything else belongs in _docs/ and gets linked from here, so it is
