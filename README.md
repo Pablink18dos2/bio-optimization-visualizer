@@ -103,8 +103,7 @@ Live at **<https://bio-optimization-visualizer.vercel.app>**.
 configuration and no environment variables.
 
 Vercel is connected to this repository and deploys every push to `main`, with previews for other
-branches. CI runs install, typecheck, test and build separately on every push and pull request,
-and uploads the built site as an artifact.
+branches. CI runs install, typecheck, test and build separately on every push and pull request.
 
 The two are independent, which is worth knowing: **a red CI run does not stop a deploy.**
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) explains how to gate publishing behind

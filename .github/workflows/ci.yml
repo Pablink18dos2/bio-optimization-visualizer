@@ -34,13 +34,10 @@ jobs:
       - name: Build
         run: npm run build
 
-      # Proof the build is publishable, and a place to look when something breaks.
-      - name: Upload the built site
-        uses: actions/upload-artifact@v5
-        with:
-          name: dist
-          path: dist/
-          retention-days: 7
+      # No artifact upload. Vercel already builds and hosts every push — production for main and
+      # a preview URL for every other branch — so a downloadable `dist/` would be the same bytes
+      # with a worse way to look at them. It also kept the Node 20 deprecation warning alive,
+      # because actions/upload-artifact has not moved off it.
 
 # --- Deployment ---------------------------------------------------------------
 #
