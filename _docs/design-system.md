@@ -79,9 +79,22 @@ would invent boundaries in the function that are not there.
 The landscape is blue, so **no agent is ever blue.** The two agent colours are the validated
 pair above.
 
-- **Bats** — `--bats` filled dots, radius 4px (≥8px diameter, per the mark spec).
-- **Best-so-far bat** — same `--bats` colour, radius 7px, plus a 2px ring. Emphasis is size and
-  ring, never a new hue: colour follows the entity, not its rank.
+- **Bats** — a `--bats` filled silhouette **21px across the wings**, turned to face the direction
+  it is travelling. Three things make it work at that size, all learned by drawing it wrong first:
+  - **Wide and flat**, about 0.4 of its width tall. The first version carried a tall body and a
+    downward tail lobe and read as an orange lump; a bat is recognised by a long shallow wing with
+    a pointed tip.
+  - **Ears are bumps, not spikes.** At twenty pixels a tall ear is indistinguishable from noise.
+  - **21px, not 15.** A silhouette needs width to be a silhouette. Below about 18 the wings and
+    tips stop surviving and it may as well be a dot.
+  - Traced as a path rather than stamped from an image, so it stays crisp at any device pixel
+    ratio and inherits the same fill and dark hairline as every other mark.
+  - A bat with no velocity keeps its nose up rather than snapping to an angle — `atan2(0, 0)` is
+    0, which would point every stationary bat east for no reason.
+- **Best-so-far bat** — the same silhouette at 32px with a 2px ring, wearing the heading of the
+  bat standing there. Emphasis is size and ring, never a new hue, and never a different *shape*:
+  a circle would say the best solution is a different kind of object from the thing that found it.
+  Under Nelder-Mead, where there is no swarm, it falls back to a 7px disc.
 - **Velocity vectors** — 1px lines in `rgba(217, 89, 38, 0.3)`, from the bat along its velocity.
   A supporting cue, so it stays quieter than the mark it annotates. At full opacity a converged
   swarm reads as a starburst that shouts louder than the data underneath it.

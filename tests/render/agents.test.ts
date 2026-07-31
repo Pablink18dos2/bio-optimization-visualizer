@@ -7,7 +7,7 @@ import { NELDER_MEAD_DEFAULTS, createNelderMeadOptimizer } from "../../src/core/
 import { createObjective } from "../../src/core/objective";
 import { createRng } from "../../src/core/rng";
 import type { Optimizer } from "../../src/core/types";
-import { accentFor, focusForPhase } from "../../src/render/agents";
+import { accentFor, focusForPhase, headingOf } from "../../src/render/agents";
 
 /** Every phase id the three algorithms actually emit over a long run. */
 function emittedPhaseIds(): Map<string, string[]> {
@@ -92,6 +92,58 @@ describe("focusForPhase", () => {
 
   it("returns none for an id it has never heard of, rather than guessing", () => {
     expect(focusForPhase("simulated-annealing-cooling")).toBe("none");
+  });
+});
+
+describe("headingOf", () => {
+  /**
+   * Where the nose ends up after rotating a nose-up glyph by `heading`, in screen pixels.
+   * Screen y points down, so a bat flying up the screen must end with a negative y component.
+   */
+  const nose = (heading: number) => ({
+    x: Math.sin(heading),
+    y: -Math.cos(heading),
+  });
+
+  it("points a bat where its velocity is taking it", () => {
+    // The bug this catches is a sign error that flies every bat backwards — which looks
+    // perfectly plausible in a still screenshot and obviously wrong in motion.
+    const cases: Array<[string, number, number, { x: number; y: number }]> = [
+      ["north (world +y)", 0, 1, { x: 0, y: -1 }],
+      ["south (world -y)", 0, -1, { x: 0, y: 1 }],
+      ["east", 1, 0, { x: 1, y: 0 }],
+      ["west", -1, 0, { x: -1, y: 0 }],
+    ];
+
+    for (const [label, vx, vy, expected] of cases) {
+      const heading = headingOf(vx, vy);
+      expect(heading, label).not.toBeNull();
+      if (heading !== null) {
+        const tip = nose(heading);
+        expect(tip.x, `${label} x`).toBeCloseTo(expected.x, 10);
+        expect(tip.y, `${label} y`).toBeCloseTo(expected.y, 10);
+      }
+    }
+  });
+
+  it("handles the diagonals without flipping an axis", () => {
+    const heading = headingOf(1, 1);
+    expect(heading).not.toBeNull();
+    if (heading !== null) {
+      const tip = nose(heading);
+      // Up and to the right on screen: positive x, negative y.
+      expect(tip.x).toBeGreaterThan(0);
+      expect(tip.y).toBeLessThan(0);
+    }
+  });
+
+  it("ignores speed and reports only direction", () => {
+    expect(headingOf(3, 4)).toBeCloseTo(headingOf(0.003, 0.004) ?? Number.NaN, 12);
+  });
+
+  it("leaves a bat at rest nose-up instead of snapping to an arbitrary angle", () => {
+    // atan2(0, 0) is 0, which would point every stationary bat east for no reason.
+    expect(headingOf(0, 0)).toBeNull();
   });
 });
 

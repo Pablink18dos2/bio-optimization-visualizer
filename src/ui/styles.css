@@ -357,6 +357,23 @@ body {
   margin-bottom: var(--space-3);
 }
 
+.parameters__group {
+  margin: var(--space-2) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.parameters__group:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
 .field__description {
   margin: 0;
   color: var(--text-muted);

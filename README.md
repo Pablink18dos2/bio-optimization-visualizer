@@ -48,10 +48,14 @@ Node 22 or newer. There are no runtime dependencies — the whole thing is three
 The page loads paused. Pick a function and an algorithm, press **Play**, or use **Step** to
 advance one iteration at a time and read what just happened.
 
+- **Eleven terrains**, ordered easiest to hardest: Sphere, Three-hump camel, Beale, Rosenbrock,
+  Himmelblau, Cross-in-tray, Griewank, Rastrigin, Ackley, Easom and Schwefel. Each defeats a
+  different naive strategy — Easom is a needle in a flat plain with no gradient to follow, and
+  Schwefel hides its answer near a corner, far from the basin a search naturally falls into.
 - **The map** is the function seen from above. The lightest colour is the lowest value; the white
   ring is where the true minimum actually is. The colour scale is logarithmic, and says so.
-- **Orange** is the swarm. **Green** is the simplex. Nothing that moves is blue, because the
-  landscape is blue.
+- **Orange bats** are the swarm, each turned to face where it is going. **Green** is the simplex.
+  Nothing that moves is blue, because the landscape is blue.
 - **The seed** makes a run reproducible. The same seed, function, algorithm and parameters replay
   the identical run, every time, on any machine.
 - **Evaluations, not iterations,** are the number to compare. One swarm iteration costs a whole
@@ -60,7 +64,8 @@ advance one iteration at a time and read what just happened.
 - **The Local search panel** opens during a hybrid refinement and magnifies it. It has to: the
   refinement simplex is about six pixels wide on the main map.
 - Every parameter has a description under it. This is a teaching tool; an unexplained greek
-  letter teaches nothing.
+  letter teaches nothing. The hybrid drives a real swarm and a real simplex, so it exposes both
+  sets in full, grouped into Schedule, Swarm and Local search.
 
 ## What is in the box
 

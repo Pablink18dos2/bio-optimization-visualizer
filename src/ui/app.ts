@@ -294,7 +294,19 @@ export function mountApp(root: HTMLElement): void {
 
   function buildParameters(): void {
     parameterBody.replaceChildren();
+
+    let openGroup: string | undefined;
     for (const spec of algorithm.fields) {
+      // A heading whenever the group changes. The hybrid drives two whole algorithms, so its
+      // seventeen sliders need telling apart; the other two have one flat list and no headings.
+      if (spec.group && spec.group !== openGroup) {
+        const heading = document.createElement("h3");
+        heading.className = "parameters__group";
+        heading.textContent = spec.group;
+        parameterBody.append(heading);
+      }
+      openGroup = spec.group;
+
       parameterBody.append(
         slider({
           label: spec.label,

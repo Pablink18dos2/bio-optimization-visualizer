@@ -178,6 +178,40 @@ tablet. Every control needs a visible focus state and a label. No behaviour chan
 
 ---
 
+## 13. More terrains
+
+Goal: The catalogue offers enough variety that the selector is worth using.
+
+Description: Six more benchmark functions beside the original five — Three-hump camel, Beale,
+Cross-in-tray, Griewank, Easom and Schwefel — each defeating a different naive strategy. Locate
+every optimum numerically rather than copying it from a reference. Three of the new ones do not
+bottom out at zero, so check that nothing in the app assumes they do.
+
+---
+
+## 14. The hybrid exposes both parameter sets
+
+Goal: Selecting the hybrid gives you every knob the swarm has and every knob the simplex has.
+
+Description: The hybrid drives two real algorithms, so its panel should show both. Write each
+description once and bind it in both places, so a field cannot come to mean something subtly
+different in the hybrid than on its own. Group the fields under headings, since there are enough
+of them to need telling apart. Leave out any parameter the hybrid overrides internally — a slider
+that does nothing is worse than no slider.
+
+---
+
+## 15. Bats instead of dots
+
+Goal: The swarm looks like a swarm.
+
+Description: Draw each agent as a bat silhouette rather than a disc, turned to face the direction
+it is travelling. Trace it as a path so it stays crisp at any device pixel ratio and keeps the
+same fill and dark hairline as every other mark. Check it at the size it will actually be drawn,
+not at the size that makes it easy to judge.
+
+---
+
 ## 12. Ship it: CI, deploy and README
 
 Goal: A stranger can clone the repo, run it, test it, and also just open the live URL.

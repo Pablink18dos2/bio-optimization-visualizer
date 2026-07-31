@@ -58,13 +58,30 @@ Nobody logs in. Nobody saves anything. There are no roles in the software sense.
 
 Catalogue:
 
-| Function | Domain | Optimum | Why it is interesting |
+Eleven terrains, ordered easiest to hardest — the order the selector shows them in.
+
+| Terrain | Domain | Optimum | Why it is interesting |
 |---|---|---|---|
 | Sphere | [-5.12, 5.12]² | (0,0) = 0 | Convex and unimodal — the sanity check. Everything solves it. |
+| Three-hump camel | [-5, 5]² | (0,0) = 0 | A gentle bowl with two shallow side humps. Local search almost always wins. |
+| Beale | [-4.5, 4.5]² | (3, 0.5) = 0 | Sharp curved valleys with the minimum off-centre. Punishes assuming symmetry about the origin. |
 | Rosenbrock | [-2.048, 2.048]² | (1,1) = 0 | Curved narrow valley: easy to enter, hard to follow. |
+| Himmelblau | [-5, 5]² | four minima = 0 | Four equally good optima — shows the swarm splitting or collapsing onto one. |
+| Cross-in-tray | [-10, 10]² | four minima = **-2.0626** | Four deep wells at the ends of a cross, separated by sharp ridges. Nothing smooth to slide down between the answers. |
+| Griewank | [-60, 60]² | (0,0) = 0 | A wide smooth bowl with a fine ripple over it. Solvable zoomed out, uphill everywhere up close. |
 | Rastrigin | [-5.12, 5.12]² | (0,0) = 0 | Regular grid of local minima — punishes pure local search. |
 | Ackley | [-5, 5]² | (0,0) = 0 | Rings of local minima on a gently sloping bowl, hole at the centre. Walking *away* from the optimum can improve your value. |
-| Himmelblau | [-5, 5]² | four minima = 0 | Four equally good optima — shows the swarm splitting or collapsing onto one. |
+| Easom | [-8, 8]² | (π,π) = **-1** | A needle in a flat plain. No gradient anywhere leads to it. |
+| Schwefel | [-500, 500]² | (420.97, 420.97) = **2.55e-5** | The global minimum hides near a corner, far from the basin the search naturally falls into. |
+
+**Three of them do not bottom out at zero**, and nothing in the app may assume otherwise — the
+colour scale, the convergence chart and the stopping rule all work from `optimalValue`.
+
+Schwefel is the one worth flagging. The literature quotes its minimum as 0; it is not. That 0 is
+an artefact of rounding the function's own 418.9829 constant, and the true value at the minimiser
+is 2.5455e-5. Taking the published figure at face value would mean the tolerance check never fires
+and the reported gap to the optimum is wrong by more than the tolerance itself. Every optimum in
+the table above was located numerically rather than copied from a reference.
 
 ### Bat Algorithm
 
@@ -146,21 +163,32 @@ All met and verified by driving the built app, not by reading the code.
 
 ### The whole matrix, run end to end
 
-Every algorithm on every function, from the default seed, in the built app:
+Every algorithm on every terrain, from the default seed, in the built app. Best value reached:
 
-| Function | Bat | Nelder-Mead | Hybrid |
+| Terrain | Bat | Nelder-Mead | Hybrid |
 |---|---|---|---|
-| Sphere | 6.83e-5 · 6275 | 4.64e-7 · 51 | 9.46e-7 · 678 |
-| Rosenbrock | 6.52e-5 · 6275 | 3.48e-7 · 108 | 2.70e-7 · 1361 |
-| Rastrigin | 1.000197 · 6275 | 17.909202 · 123 | **8.44e-7 · 4749** |
-| Ackley | 0.024964 · 6275 | 9.001093 · 118 | **5.33e-5 · 6727** |
-| Himmelblau | 0.001651 · 6275 | 5.89e-7 · 52 | 2.20e-7 · 692 |
+| Sphere | 6.83e-5 | **4.64e-7** | 9.46e-7 |
+| Three-hump camel | 4.69e-6 | **6.07e-7** | 6.94e-7 |
+| Beale | 2.60e-5 | 0.762070 | **2.25e-7** |
+| Rosenbrock | 6.52e-5 | 3.48e-7 | **2.70e-7** |
+| Himmelblau | 0.001651 | 5.89e-7 | **2.20e-7** |
+| Cross-in-tray | -2.062611 | -1.790602 | **-2.062612** |
+| Griewank | 0.010349 | 0.532604 | **0.007396** |
+| Rastrigin | 1.000197 | 17.909202 | **8.44e-7** |
+| Ackley | 0.024964 | 9.001093 | **5.33e-5** |
+| Easom | -0.999734 | **-1.000000** | **-1.000000** |
+| Schwefel | 236.9398 | 236.8767 | 236.8767 |
 
-Read it as the argument of the whole app. On the three easy functions Nelder-Mead is
-extraordinary value — Sphere solved on 51 evaluations against the swarm's 6275. On the two hard
-ones it is the worst of the three by four orders of magnitude, because it walks into the nearest
-dip and stops. The swarm never fails outright and never finishes either. The hybrid is the only
-column with no bad cell in it.
+Read it as the argument of the whole app. On the gentle terrains Nelder-Mead is extraordinary
+value — Sphere solved on 51 evaluations against the swarm's 6275. On Beale, Griewank, Rastrigin
+and Ackley it is the worst of the three, sometimes by four orders of magnitude, because it walks
+into the nearest dip and stops. The swarm never fails outright and never finishes either. The
+hybrid wins or ties on nine of the eleven.
+
+**Schwefel is the honest exception: all three fail.** They converge on 236.88, which is the
+second-best basin — the whole point of the terrain is that its answer sits near a corner, far from
+where any of them naturally look. A visualiser where the recommended algorithm always wins would
+be teaching something false, and this row is the one that stops it.
 
 ## Tech stack
 

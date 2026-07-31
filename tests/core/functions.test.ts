@@ -19,9 +19,12 @@ describe.each(BENCHMARKS.map((fn) => [fn.name, fn] as const))("%s", (_name, fn) 
   });
 
   it("really is a minimum — every direction out of it climbs", () => {
-    // The value at the optimum is the reference, not `optimalValue`: Himmelblau's coordinates
-    // are irrational and stored rounded, so its floor sits a hair above zero.
-    const radius = 0.05;
+    // The value at the optimum is the reference, not `optimalValue`: several of these have
+    // irrational coordinates stored rounded, so their floor sits a hair above the stated value.
+    //
+    // The radius scales with the domain. A fixed 0.05 is a reasonable probe on Sphere's ten-unit
+    // domain and proves nothing at all on Schwefel's thousand.
+    const radius = (fn.domain.max - fn.domain.min) * 0.005;
     for (const optimum of fn.optima) {
       const floor = fn.evaluate(optimum.x, optimum.y);
       for (let step = 0; step < 8; step += 1) {
@@ -132,14 +135,32 @@ describe("individual shapes", () => {
 });
 
 describe("the catalogue", () => {
-  it("holds the five functions from the plan, easiest first", () => {
+  it("holds every terrain, ordered easiest first", () => {
     expect(BENCHMARKS.map((fn) => fn.id)).toEqual([
       "sphere",
+      "camel",
+      "beale",
       "rosenbrock",
+      "himmelblau",
+      "cross-in-tray",
+      "griewank",
       "rastrigin",
       "ackley",
-      "himmelblau",
+      "easom",
+      "schwefel",
     ]);
+  });
+
+  it("gives every terrain a distinct id and name", () => {
+    expect(new Set(BENCHMARKS.map((fn) => fn.id)).size).toBe(BENCHMARKS.length);
+    expect(new Set(BENCHMARKS.map((fn) => fn.name)).size).toBe(BENCHMARKS.length);
+  });
+
+  it("does not assume every minimum is zero", () => {
+    // Three of them are not, and the app has to keep working from `optimalValue` rather than
+    // from a hardcoded zero. Schwefel's is the subtle one: the literature's 0 is rounding.
+    const nonZero = BENCHMARKS.filter((fn) => fn.optimalValue !== 0);
+    expect(nonZero.map((fn) => fn.id).sort()).toEqual(["cross-in-tray", "easom", "schwefel"]);
   });
 
   it("looks a function up by its id", () => {

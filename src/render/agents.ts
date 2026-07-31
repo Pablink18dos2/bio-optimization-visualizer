@@ -4,8 +4,6 @@
  * Reads a state; never advances one. Mark sizes and colours come from `_docs/design-system.md`:
  * no agent is blue, because the landscape is blue, and every mark carries a dark hairline so it
  * survives both the bright basin and the dark ridges underneath it.
- *
- * The simplex renderer arrives with Nelder-Mead in task 6.
  */
 
 import type { OptimizerId, OptimizerState } from "../core/types";
@@ -14,10 +12,97 @@ import type { Viewport } from "./viewport";
 
 const TAU = Math.PI * 2;
 
-const BAT_RADIUS = 4;
+// A silhouette needs width to be a silhouette. At 15 across it was a lump; at 21 the wings and
+// the pointed tips survive, and twenty-five of them still read as individuals on a 600px map.
+const BAT_WIDTH = 21;
+const BEST_BAT_WIDTH = 32;
 const BEST_RADIUS = 7;
 const VERTEX_RADIUS = 5;
 const OUTLINE_WIDTH = 1.5;
+
+/**
+ * A bat silhouette, drawn nose-up around the origin, spanning `width` across the wings.
+ *
+ * Traced rather than stamped from an image so it stays crisp at any device pixel ratio and
+ * inherits the same fill and dark hairline as every other mark. The scalloped trailing edge is
+ * what makes it read as a bat rather than a moth at fifteen pixels — the wing outline alone is
+ * just a triangle.
+ */
+function traceBat(ctx: CanvasRenderingContext2D, width: number): void {
+  const r = width / 2;
+
+  // Wide and flat: the whole glyph is about 0.4 of its width tall. A bat is recognised by its
+  // outline, and the outline that survives being twenty pixels across is a long shallow wing
+  // with a pointed tip, not a tall body. The first attempt at this was a third as wide again in
+  // the vertical and read as an orange lump.
+  ctx.beginPath();
+  ctx.moveTo(0, -0.3 * r);
+
+  // Right ear — a bump, not a spike. At this size a tall ear is indistinguishable from noise.
+  ctx.lineTo(0.1 * r, -0.46 * r);
+  ctx.lineTo(0.19 * r, -0.2 * r);
+
+  // Leading edge sweeping out to a pointed wingtip.
+  ctx.quadraticCurveTo(0.56 * r, -0.4 * r, 1 * r, -0.32 * r);
+
+  // Trailing edge coming back, with two shallow scallops.
+  ctx.quadraticCurveTo(0.8 * r, -0.02 * r, 0.66 * r, 0.12 * r);
+  ctx.quadraticCurveTo(0.6 * r, -0.06 * r, 0.44 * r, 0.07 * r);
+  ctx.quadraticCurveTo(0.37 * r, -0.08 * r, 0.21 * r, 0.03 * r);
+  ctx.quadraticCurveTo(0.15 * r, 0.2 * r, 0, 0.28 * r);
+
+  // The same again, mirrored.
+  ctx.quadraticCurveTo(-0.15 * r, 0.2 * r, -0.21 * r, 0.03 * r);
+  ctx.quadraticCurveTo(-0.37 * r, -0.08 * r, -0.44 * r, 0.07 * r);
+  ctx.quadraticCurveTo(-0.6 * r, -0.06 * r, -0.66 * r, 0.12 * r);
+  ctx.quadraticCurveTo(-0.8 * r, -0.02 * r, -1 * r, -0.32 * r);
+  ctx.quadraticCurveTo(-0.56 * r, -0.4 * r, -0.19 * r, -0.2 * r);
+  ctx.lineTo(-0.1 * r, -0.46 * r);
+  ctx.closePath();
+}
+
+/**
+ * Draws a bat at a screen position, turned to face where it is going.
+ *
+ * The heading carries real information — with the paper's sign the swarm accelerates *away* from
+ * the best bat, and seeing two dozen bats all pointing outward while the run stalls says more than
+ * the velocity lines do. A bat at rest keeps its nose up rather than snapping to an arbitrary
+ * angle, which is what `atan2(0, 0)` would give it.
+ */
+function drawBat(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  heading: number | null,
+  fill: string,
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  if (heading !== null) {
+    ctx.rotate(heading);
+  }
+
+  traceBat(ctx, width);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = OUTLINE_WIDTH;
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = CANVAS_COLORS.markOutline;
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+/** Screen-space heading of a velocity, or null when the bat is not going anywhere. */
+export function headingOf(vx: number, vy: number): number | null {
+  // Screen y points down, so the vertical component flips. The glyph is drawn nose-up, which is
+  // a quarter turn from the +x axis atan2 measures against.
+  if (vx === 0 && vy === 0) {
+    return null;
+  }
+  return Math.atan2(-vy, vx) + Math.PI / 2;
+}
 
 /**
  * The best-so-far marker wears the colour of whatever produced it — the swarm's orange under the
@@ -217,11 +302,12 @@ export function drawAgents(
   }
 
   for (const agent of state.agents) {
-    outlinedCircle(
+    drawBat(
       ctx,
       viewport.toScreenX(agent.x),
       viewport.toScreenY(agent.y),
-      BAT_RADIUS,
+      BAT_WIDTH,
+      headingOf(agent.vx, agent.vy),
       CANVAS_COLORS.bats,
     );
   }
@@ -236,11 +322,28 @@ export function drawAgents(
   const bestX = viewport.toScreenX(state.best.x);
   const bestY = viewport.toScreenY(state.best.y);
 
-  outlinedCircle(ctx, bestX, bestY, BEST_RADIUS, accent);
+  // Under an optimizer with a swarm, the leader is a bat too — a circle there would say the best
+  // solution is a different kind of object from the thing that found it.
+  const leader = state.agents.length > 0 ? findLeader(state) : null;
+  if (leader) {
+    drawBat(ctx, bestX, bestY, BEST_BAT_WIDTH, headingOf(leader.vx, leader.vy), accent);
+  } else {
+    outlinedCircle(ctx, bestX, bestY, BEST_RADIUS, accent);
+  }
 
   ctx.beginPath();
-  ctx.arc(bestX, bestY, BEST_RADIUS + 3.5, 0, TAU);
+  ctx.arc(bestX, bestY, (leader ? BEST_BAT_WIDTH / 2 : BEST_RADIUS) + 4, 0, TAU);
   ctx.lineWidth = 2;
   ctx.strokeStyle = accent;
   ctx.stroke();
+}
+
+/** The agent standing where the best-so-far is, so the marker can borrow its heading. */
+function findLeader(state: OptimizerState): { vx: number; vy: number } | null {
+  for (const agent of state.agents) {
+    if (agent.x === state.best.x && agent.y === state.best.y) {
+      return agent;
+    }
+  }
+  return null;
 }
