@@ -466,9 +466,10 @@ export function mountApp(root: HTMLElement): void {
   const lede = document.createElement("p");
   lede.className = "masthead__lede";
   lede.textContent =
-    "A swarm that explores but cannot refine, a simplex that refines but cannot explore, and " +
-    "a hybrid that does both. On the map, the lightest colour is the lowest value and the white " +
-    "ring marks where the true minimum actually is.";
+    "A swarm that explores but cannot refine, a colony that abandons dead ends, a simplex that " +
+    "refines but cannot explore, and a hybrid of the first and third. Four ways to search, and " +
+    "four different ways to fail. On the map, the lightest colour is the lowest value, and the " +
+    "marker shows where the true minimum actually is.";
 
   const masthead = document.createElement("header");
   masthead.className = "masthead";
