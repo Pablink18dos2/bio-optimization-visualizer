@@ -1,6 +1,6 @@
 /**
- * The landscape: a top-down heatmap of a benchmark function, with contour lines and the known
- * optimum marked.
+ * The landscape: a top-down heatmap of a benchmark function, with contour lines. The known
+ * optima are marked by the agent layer, not here — see the note in `renderLandscape`.
  *
  * Painted once per function and per size, into an offscreen canvas the animation loop blits
  * every frame before drawing the agents on top. Recomputing a few hundred thousand function
@@ -17,8 +17,6 @@ import { CANVAS_COLORS, createValueScale, rampCss, sampleRamp } from "./palette"
 import type { ValueScale } from "./palette";
 import { createWindowViewport, windowOfDomain } from "./viewport";
 import type { ViewWindow, Viewport } from "./viewport";
-
-const TAU = Math.PI * 2;
 
 /** Grid the contours are traced on. Finer than this buys detail nobody can see. */
 const CONTOUR_GRID = 192;
@@ -134,26 +132,6 @@ function strokeContours(ctx: CanvasRenderingContext2D, field: ScalarField, size:
   ctx.stroke();
 }
 
-function markOptima(ctx: CanvasRenderingContext2D, fn: BenchmarkFunction, viewport: Viewport) {
-  for (const optimum of fn.optima) {
-    const x = viewport.toScreenX(optimum.x);
-    const y = viewport.toScreenY(optimum.y);
-
-    // Dark halo first, so a white ring still reads on the bright floor of the basin.
-    ctx.beginPath();
-    ctx.arc(x, y, 5.75, 0, TAU);
-    ctx.strokeStyle = CANVAS_COLORS.markOutline;
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(x, y, 5, 0, TAU);
-    ctx.strokeStyle = CANVAS_COLORS.optimum;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
-}
-
 export interface RenderLandscapeOptions {
   /** A sub-region to draw instead of the whole domain. Must be square. */
   readonly view?: ViewWindow;
@@ -207,8 +185,11 @@ export function renderLandscape(
   ctx.imageSmoothingEnabled = true;
   ctx.drawImage(paintHeatmap(fn, viewport, scale, size), 0, 0, size, size);
 
+  // The known optima are *not* painted here. They used to be, but the bee colony marks them with
+  // a hive instead of a ring, and a marker baked into the landscape cannot change with the
+  // algorithm. They are drawn with the agents now, which is where anything algorithm-dependent
+  // belongs — and it means switching algorithm no longer needs the landscape repainted.
   strokeContours(ctx, normalized(field, contourScale), size);
-  markOptima(ctx, fn, viewport);
 
   return { fn, viewport, scale, canvas };
 }

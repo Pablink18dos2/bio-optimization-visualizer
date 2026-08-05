@@ -201,7 +201,7 @@ export function mountApp(root: HTMLElement): void {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(layer.canvas, 0, 0);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawAgents(ctx, optimizer.state, layer.viewport);
+    drawAgents(ctx, optimizer.state, layer.viewport, { optima: benchmark.optima });
 
     inset.update(optimizer.state, benchmark, layer.scale);
   }
@@ -341,6 +341,45 @@ export function mountApp(root: HTMLElement): void {
   functionNote.className = "field__description";
   functionNote.textContent = benchmark.description;
 
+  // A native <details>: collapsible, keyboard-reachable and screen-reader-correct with no
+  // JavaScript, and it remembers nothing between algorithms, which is what we want — a reader
+  // who opened it for the bees is probably curious about the bats too.
+  const howItWorks = document.createElement("details");
+  howItWorks.className = "explainer";
+  const howItWorksSummary = document.createElement("summary");
+  howItWorksSummary.className = "explainer__summary";
+  howItWorks.append(howItWorksSummary);
+
+  function buildExplanation(): void {
+    const { explanation } = algorithm;
+    howItWorksSummary.textContent = `How ${algorithm.name} works`;
+    howItWorks.replaceChildren(howItWorksSummary);
+
+    const premise = document.createElement("p");
+    premise.className = "explainer__premise";
+    premise.textContent = explanation.premise;
+
+    const steps = document.createElement("ol");
+    steps.className = "explainer__steps";
+    for (const step of explanation.steps) {
+      const item = document.createElement("li");
+      const title = document.createElement("strong");
+      title.textContent = step.title;
+      const body = document.createElement("span");
+      body.textContent = ` — ${step.body}`;
+      item.append(title, body);
+      steps.append(item);
+    }
+
+    const weakness = document.createElement("p");
+    weakness.className = "explainer__weakness";
+    const weaknessLabel = document.createElement("strong");
+    weaknessLabel.textContent = "Where it falls down. ";
+    weakness.append(weaknessLabel, document.createTextNode(explanation.weakness));
+
+    howItWorks.append(premise, steps, weakness);
+  }
+
   const algorithmField = select<OptimizerId>({
     label: "Algorithm",
     value: algorithm.id,
@@ -348,6 +387,7 @@ export function mountApp(root: HTMLElement): void {
     onChange: (id) => {
       algorithm = algorithms.find((entry) => entry.id === id) ?? algorithm;
       buildParameters();
+      buildExplanation();
       restart();
     },
   });
@@ -389,7 +429,14 @@ export function mountApp(root: HTMLElement): void {
   });
 
   const setup = panel("Setup");
-  setup.body.append(functionField, functionNote, algorithmField, algorithmNote, seedInput.root);
+  setup.body.append(
+    functionField,
+    functionNote,
+    algorithmField,
+    algorithmNote,
+    howItWorks,
+    seedInput.root,
+  );
 
   const run = panel("Run");
   const readouts = document.createElement("div");
@@ -469,6 +516,7 @@ export function mountApp(root: HTMLElement): void {
   root.append(masthead, layout);
 
   buildParameters();
+  buildExplanation();
   repaintLandscape();
   recordPoint();
   draw();

@@ -1,14 +1,19 @@
 # Bio-Inspired Optimization Visualizer
 
-Watch three optimizers hunt for the minimum of a 2D function, and watch two of them fail in
-opposite directions.
+Watch four optimizers hunt for the minimum of a 2D function, and watch each of them fail in a
+different way.
 
 The **Bat Algorithm** is a swarm that echolocates its way toward the best bat it has found. It
-finds the right region of the map and then stalls in it. **Nelder-Mead** is a triangle that
-reflects, stretches and squeezes downhill; it refines beautifully and explores not at all, so it
-walks into whichever dip it started nearest and collapses there. The **hybrid** runs the swarm and
-opens a simplex over the best bat every few dozen iterations — a few percent of the work, spent
-where it counts.
+finds the right region of the map and then stalls in it, because nothing in it can give up.
+The **Bee Colony** works a fixed set of food sources and abandons any that stop paying — the only
+one of the four that can walk away from a dead end. **Nelder-Mead** is a triangle that reflects,
+stretches and squeezes downhill; it refines beautifully and explores not at all, so it walks into
+whichever dip it started nearest and collapses there. The **hybrid** runs the swarm and opens a
+simplex over the best bat every few dozen iterations — a few percent of the work, spent where it
+counts.
+
+Each one carries a "How it works" panel: what it is, what one iteration actually does, and where
+it falls down. That last part is the reason the app exists.
 
 Everything runs in the browser. No backend, no database, no accounts, no network calls after the
 page loads.
@@ -21,11 +26,15 @@ Rastrigin, seed 1337, identical starting conditions:
 |---|---|---|---|
 | Bat Algorithm | 1.000197 | 6275 | budget spent, stuck on the dip next to the answer |
 | Nelder-Mead | 17.909202 | 123 | simplex collapsed onto a point |
-| **Hybrid** | **8.44e-7** | **4749** | **converged** |
+| Hybrid | 8.44e-7 | 4749 | converged |
+| **Bee Colony** | **4.95e-7** | **1260** | **converged** |
 
-Fifty times cheaper and eighteen times worse, or better than both on fewer evaluations than the
-swarm alone. Every number in this repository was measured, not assumed; the workings are in
-[`_docs/plan.md`](_docs/plan.md).
+Fifty times cheaper and eighteen times worse; or better than both, on fewer evaluations than the
+swarm alone; or better still on a fifth of them. Every number in this repository was measured, not
+assumed; the workings are in [`_docs/plan.md`](_docs/plan.md).
+
+None of that makes the bees the right answer. On Rosenbrock's narrow diagonal valley they are the
+worst of the four, because they move one coordinate at a time where a simplex walks straight.
 
 ## Running it
 
@@ -54,8 +63,11 @@ advance one iteration at a time and read what just happened.
   Schwefel hides its answer near a corner, far from the basin a search naturally falls into.
 - **The map** is the function seen from above. The lightest colour is the lowest value; the white
   ring is where the true minimum actually is. The colour scale is logarithmic, and says so.
-- **Orange bats** are the swarm, each turned to face where it is going. **Green** is the simplex.
-  Nothing that moves is blue, because the landscape is blue.
+- **Orange bats** are the swarm and **amber bees** are the colony, each turned to face where it is
+  going; a bee fades as its source runs out of patience, and vanishes when a scout gives up on it.
+  **Green** is the simplex. Nothing that moves is blue, because the landscape is blue.
+- **Under the bee colony the optimum is drawn as a hive** rather than a ring. Same fact, same ink,
+  different shape.
 - **The seed** makes a run reproducible. The same seed, function, algorithm and parameters replay
   the identical run, every time, on any machine.
 - **Evaluations, not iterations,** are the number to compare. One swarm iteration costs a whole

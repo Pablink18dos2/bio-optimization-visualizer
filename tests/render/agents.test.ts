@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import { BAT_DEFAULTS, createBatOptimizer } from "../../src/core/bat";
+import { BEE_COLONY_DEFAULTS, createBeeColonyOptimizer } from "../../src/core/bee-colony";
 import { RASTRIGIN } from "../../src/core/functions";
 import { HYBRID_DEFAULTS, createHybridOptimizer } from "../../src/core/hybrid";
 import { NELDER_MEAD_DEFAULTS, createNelderMeadOptimizer } from "../../src/core/nelder-mead";
 import { createObjective } from "../../src/core/objective";
 import { createRng } from "../../src/core/rng";
 import type { Optimizer } from "../../src/core/types";
-import { accentFor, focusForPhase, headingOf } from "../../src/render/agents";
+import { accentFor, focusForPhase, glyphFor, headingOf } from "../../src/render/agents";
 
-/** Every phase id the three algorithms actually emit over a long run. */
+/** Every phase id each algorithm actually emits over a long run. */
 function emittedPhaseIds(): Map<string, string[]> {
   const runs: Array<[string, () => Optimizer]> = [
     [
@@ -36,6 +37,15 @@ function emittedPhaseIds(): Map<string, string[]> {
         createHybridOptimizer(
           createObjective(RASTRIGIN),
           { ...HYBRID_DEFAULTS, bat: { ...HYBRID_DEFAULTS.bat, maxIterations: 300 } },
+          createRng(7),
+        ),
+    ],
+    [
+      "bee-colony",
+      () =>
+        createBeeColonyOptimizer(
+          createObjective(RASTRIGIN),
+          { ...BEE_COLONY_DEFAULTS, maxIterations: 300, limit: 8, tolerance: -1 },
           createRng(7),
         ),
     ],
@@ -68,20 +78,22 @@ describe("focusForPhase", () => {
     expect(unmapped).toEqual([]);
   });
 
-  it("covers all three algorithms and more than one phase each", () => {
+  it("covers every algorithm and more than one phase each", () => {
     // Guards the test above from passing because a run emitted nothing interesting.
     const found = emittedPhaseIds();
-    expect([...found.keys()]).toEqual(["bat", "nelder-mead", "hybrid"]);
+    expect([...found.keys()]).toEqual(["bat", "nelder-mead", "hybrid", "bee-colony"]);
     for (const [algorithm, ids] of found) {
       expect(ids.length, `${algorithm} emitted only ${ids.join(", ")}`).toBeGreaterThan(1);
     }
   });
 
-  it("points a simplex phase at the simplex and a swarm phase at the swarm", () => {
+  it("points a simplex phase at the simplex and a population phase at the population", () => {
     expect(focusForPhase("nm-reflection")).toBe("simplex");
     expect(focusForPhase("nm-shrink")).toBe("simplex");
     expect(focusForPhase("bat-sweep")).toBe("swarm");
     expect(focusForPhase("bat-stall")).toBe("swarm");
+    expect(focusForPhase("bee-cycle")).toBe("swarm");
+    expect(focusForPhase("bee-scout")).toBe("swarm");
   });
 
   it("points the hybrid's own phases at the bat being refined", () => {
@@ -147,14 +159,40 @@ describe("headingOf", () => {
   });
 });
 
-describe("accentFor", () => {
-  it("gives Nelder-Mead the simplex colour and the others the swarm colour", () => {
+describe("accentFor and glyphFor", () => {
+  it("gives every kind of search its own colour, and the hybrid the swarm's", () => {
     expect(accentFor("nelder-mead")).not.toBe(accentFor("bat"));
+    expect(accentFor("bee-colony")).not.toBe(accentFor("bat"));
+    expect(accentFor("bee-colony")).not.toBe(accentFor("nelder-mead"));
+    // The hybrid *is* the swarm, with a local search attached.
     expect(accentFor("hybrid")).toBe(accentFor("bat"));
   });
 
+  it("keeps the agent colours far enough apart to tell them apart", () => {
+    // The two that a viewer could confuse are the bats and the bees, since one replaces the
+    // other when the algorithm changes and they are both warm. Measured in plain RGB distance,
+    // which is a crude stand-in for the validator that actually gated the choice — this is here
+    // to catch someone nudging a hex, not to redo the colour science.
+    const rgb = (hex: string): [number, number, number] => {
+      const m = /#(\w{2})(\w{2})(\w{2})/.exec(hex);
+      return m
+        ? [parseInt(m[1] ?? "0", 16), parseInt(m[2] ?? "0", 16), parseInt(m[3] ?? "0", 16)]
+        : [0, 0, 0];
+    };
+    const [r1, g1, b1] = rgb(accentFor("bat"));
+    const [r2, g2, b2] = rgb(accentFor("bee-colony"));
+    expect(Math.hypot(r1 - r2, g1 - g2, b1 - b2)).toBeGreaterThan(80);
+  });
+
+  it("draws each population as its own creature, and Nelder-Mead as neither", () => {
+    expect(glyphFor("bat")).toBe("bat");
+    expect(glyphFor("hybrid")).toBe("bat");
+    expect(glyphFor("bee-colony")).toBe("bee");
+    expect(glyphFor("nelder-mead")).toBeNull();
+  });
+
   it("never returns blue, which belongs to the landscape", () => {
-    for (const id of ["bat", "nelder-mead", "hybrid"] as const) {
+    for (const id of ["bat", "nelder-mead", "hybrid", "bee-colony"] as const) {
       const [, r, g, b] = /#(\w{2})(\w{2})(\w{2})/.exec(accentFor(id)) ?? [];
       expect(r && g && b).toBeTruthy();
       if (r && g && b) {

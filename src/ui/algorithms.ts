@@ -15,6 +15,7 @@
  */
 
 import { BAT_DEFAULTS, createBatOptimizer } from "../core/bat";
+import { BEE_COLONY_DEFAULTS, createBeeColonyOptimizer } from "../core/bee-colony";
 import { HYBRID_DEFAULTS, createHybridOptimizer, hybridStepBudget } from "../core/hybrid";
 import type { HybridParams } from "../core/hybrid";
 import { NELDER_MEAD_DEFAULTS, createNelderMeadOptimizer } from "../core/nelder-mead";
@@ -35,11 +36,27 @@ export interface ParamField {
   format(value: number): string;
 }
 
+/** One numbered step of the "how it works" explanation. */
+export interface ExplanationStep {
+  readonly title: string;
+  readonly body: string;
+}
+
+export interface Explanation {
+  /** What the method is, in a sentence or two, before any of the machinery. */
+  readonly premise: string;
+  /** What one iteration actually does, in order. */
+  readonly steps: readonly ExplanationStep[];
+  /** The honest bit: where it falls down, and why. */
+  readonly weakness: string;
+}
+
 export interface AlgorithmController {
   readonly id: OptimizerId;
   readonly name: string;
   /** One line for the panel: what this one is good at and what it is not. */
   readonly summary: string;
+  readonly explanation: Explanation;
   readonly fields: readonly ParamField[];
   stepBudget(): number;
   create(objective: Objective, rng: Rng): Optimizer;
@@ -267,6 +284,30 @@ function batController(): AlgorithmController {
     name: "Bat Algorithm",
     summary:
       "A swarm that echolocates its way toward the best bat it has found. Finds the right region, then stalls in it.",
+    explanation: {
+      premise:
+        "Yang's Bat Algorithm (2010) imagines a roost hunting by echolocation. Every bat carries a position, a velocity, a loudness and a pulse rate, and the colony steers itself by whichever bat is currently doing best.",
+      steps: [
+        {
+          title: "Pick a frequency and fly",
+          body: "Each bat draws a random frequency and accelerates relative to the best bat, then moves by its new velocity.",
+        },
+        {
+          title: "Or give up and probe the leader",
+          body: "A bat whose pulse rate is low abandons that flight and instead takes a short random step around the best position found so far. Early on this happens almost every iteration.",
+        },
+        {
+          title: "Accept only if it improved",
+          body: "The new spot is kept only if it beats the bat's own value and a random roll comes in under its loudness. Otherwise the bat stays where it was.",
+        },
+        {
+          title: "Get quieter, pulse faster",
+          body: "A bat that succeeded turns its loudness down and its pulse rate up, so its probing gets finer and rarer as the run goes on.",
+        },
+      ],
+      weakness:
+        "It has no way to give up. Once the roost has collapsed onto one spot, its random walks are coarser than the cluster they are probing, so nothing is ever accepted — and because loudness only decays on acceptance, the walk never shrinks to fit. Measured here, the swarm stops moving after about 25 iterations and never recovers.",
+    },
     stepBudget: () => box.current.maxIterations,
     create: (objective, rng) => createBatOptimizer(objective, box.current, rng),
     restoreDefaults: () => {
@@ -295,6 +336,30 @@ function nelderMeadController(): AlgorithmController {
     name: "Nelder-Mead",
     summary:
       "A triangle that reflects, stretches and squeezes downhill. Refines beautifully and explores not at all.",
+    explanation: {
+      premise:
+        "Nelder and Mead's simplex method (1965) is not bio-inspired and not random. It keeps one more point than there are dimensions — a triangle, here — and repeatedly throws its worst corner through the middle of the others, stretching when that pays off and pulling in when it does not.",
+      steps: [
+        {
+          title: "Order and reflect",
+          body: "Sort the three corners best to worst, take the midpoint of the better two, and throw the worst corner straight through it to the other side.",
+        },
+        {
+          title: "Expand if that went well",
+          body: "If the reflected point beats everything, try going twice as far. Keep whichever of the two is better.",
+        },
+        {
+          title: "Contract if it did not",
+          body: "If the reflection is no better than the second-worst corner, pull it halfway back toward the middle instead — from outside if the reflection helped a little, from inside if it made things worse.",
+        },
+        {
+          title: "Shrink as a last resort",
+          body: "If nothing along that line helps, drag the whole triangle halfway toward its best corner and start again from there.",
+        },
+      ],
+      weakness:
+        "It only ever moves downhill from where it started, so it finds whichever dip it happened to land in and squeezes itself onto a point there. On a rippled landscape that is almost never the right dip. It is also extremely cheap — Sphere in about fifty evaluations against the swarm's six thousand — which is exactly why it is worth pairing with something that explores.",
+    },
     stepBudget: () => box.current.maxIterations,
     create: (objective, rng) => createNelderMeadOptimizer(objective, box.current, rng),
     restoreDefaults: () => {
@@ -334,6 +399,26 @@ function hybridController(): AlgorithmController {
     name: "Hybrid (Bat + Nelder-Mead)",
     summary:
       "The swarm searches; every few dozen iterations a simplex opens over the best bat and refines it. A few percent of the evaluations, spent where they count.",
+    explanation: {
+      premise:
+        "A memetic hybrid: the Bat Algorithm with Nelder-Mead bolted on as a local search. It invents no search of its own — it runs the two above, unchanged, and decides when to hand over.",
+      steps: [
+        {
+          title: "Let the swarm work",
+          body: "The roost runs exactly as it does on its own, for as many iterations as the schedule says.",
+        },
+        {
+          title: "Open a simplex on the leader",
+          body: "A small triangle opens around the best bat. The Local search panel magnifies it, because at a tenth of a unit across it is about six pixels on the map.",
+        },
+        {
+          title: "Refine, then hand back",
+          body: "The triangle runs its own iterations, and the improved point is offered back to the swarm. If it beats the best bat, that bat moves there and the roost carries on from somewhere it could not have reached alone.",
+        },
+      ],
+      weakness:
+        "It fixes the swarm's inability to refine, not its habit of converging on the wrong place. A local search polishes whichever dip it is handed — so on Rastrigin the hybrid reaches the true optimum on runs where the plain swarm never does, but when it does lock onto a wrong dip it locks on harder, and its average comes out slightly worse.",
+    },
     stepBudget: () => hybridStepBudget(box.current),
     create: (objective, rng) => createHybridOptimizer(objective, box.current, rng),
     restoreDefaults: () => {
@@ -414,6 +499,72 @@ function hybridController(): AlgorithmController {
   };
 }
 
+function beeColonyController(): AlgorithmController {
+  const box = { current: BEE_COLONY_DEFAULTS };
+
+  return {
+    id: "bee-colony",
+    name: "Bee Colony",
+    summary:
+      "A colony that works a fixed set of food sources and abandons any that stop paying. The only one here that can give up on a dead end.",
+    explanation: {
+      premise:
+        "Karaboga's Artificial Bee Colony (2005). The colony keeps one food source per employed bee and divides the work between three roles — bees that work a source, bees that watch the dance and pick where to go, and bees that give up on a source entirely and start again somewhere random.",
+      steps: [
+        {
+          title: "Employed bees work their own source",
+          body: "Each bee probes near its source by mixing it with another source picked at random, along one axis only. It keeps the new spot only if it is better; otherwise that source counts one failed attempt.",
+        },
+        {
+          title: "Onlookers follow the dance",
+          body: "Back at the hive, every source is advertised in proportion to how good it is, and the onlookers pick by roulette. Promising regions get crowded without anyone being told to crowd them.",
+        },
+        {
+          title: "Scouts abandon what is dead",
+          body: "A source that has gone its whole patience without improving is abandoned outright, and a scout drops a replacement anywhere in the domain. On the map that bee fades as its patience runs out, then reappears somewhere else.",
+        },
+      ],
+      weakness:
+        "Because it moves one coordinate at a time, it is poor at following a narrow diagonal valley — it has to zigzag where a simplex would walk straight. On Rosenbrock it reaches the answer on 7 runs in 25 where Nelder-Mead manages 25. Everywhere rugged, the scouts make it the strongest of the four.",
+    },
+    stepBudget: () => box.current.maxIterations,
+    create: (objective, rng) => createBeeColonyOptimizer(objective, box.current, rng),
+    restoreDefaults: () => {
+      box.current = BEE_COLONY_DEFAULTS;
+    },
+    fields: [
+      field(box, "foodSources", {
+        label: "Food sources",
+        min: 2,
+        max: 60,
+        step: 1,
+        description:
+          "How many places the colony works at once. There is one employed bee and one onlooker per source, so each one costs two evaluations per cycle.",
+        format: integer,
+      }),
+      field(box, "limit", {
+        label: "Patience",
+        min: 2,
+        max: 200,
+        step: 2,
+        description:
+          "Failed attempts a source survives before a scout abandons it. Low means restless and exploratory; high means the colony keeps grinding at a dead source. Karaboga's rule of thumb is sources × dimensions, which is 40 here.",
+        format: integer,
+      }),
+      field(box, "maxIterations", {
+        label: "Max cycles",
+        min: 25,
+        max: 1000,
+        step: 25,
+        description:
+          "The cycle budget. One cycle is all three phases: every employed bee, every onlooker, and at most one scout.",
+        format: integer,
+      }),
+      toleranceField(box),
+    ],
+  };
+}
+
 export function createAlgorithms(): readonly AlgorithmController[] {
-  return [batController(), nelderMeadController(), hybridController()];
+  return [batController(), beeColonyController(), nelderMeadController(), hybridController()];
 }

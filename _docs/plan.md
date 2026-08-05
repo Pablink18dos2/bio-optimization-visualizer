@@ -165,30 +165,34 @@ All met and verified by driving the built app, not by reading the code.
 
 Every algorithm on every terrain, from the default seed, in the built app. Best value reached:
 
-| Terrain | Bat | Nelder-Mead | Hybrid |
-|---|---|---|---|
-| Sphere | 6.83e-5 | **4.64e-7** | 9.46e-7 |
-| Three-hump camel | 4.69e-6 | **6.07e-7** | 6.94e-7 |
-| Beale | 2.60e-5 | 0.762070 | **2.25e-7** |
-| Rosenbrock | 6.52e-5 | 3.48e-7 | **2.70e-7** |
-| Himmelblau | 0.001651 | 5.89e-7 | **2.20e-7** |
-| Cross-in-tray | -2.062611 | -1.790602 | **-2.062612** |
-| Griewank | 0.010349 | 0.532604 | **0.007396** |
-| Rastrigin | 1.000197 | 17.909202 | **8.44e-7** |
-| Ackley | 0.024964 | 9.001093 | **5.33e-5** |
-| Easom | -0.999734 | **-1.000000** | **-1.000000** |
-| Schwefel | 236.9398 | 236.8767 | 236.8767 |
+| Terrain | Bat | Bees | Nelder-Mead | Hybrid |
+|---|---|---|---|---|
+| Sphere | 6.83e-5 | **4.38e-7** | 4.64e-7 | 9.46e-7 |
+| Three-hump camel | 4.69e-6 | 6.72e-7 | **6.07e-7** | 6.94e-7 |
+| Beale | 2.60e-5 | 5.05e-5 | 0.762070 | **2.25e-7** |
+| Rosenbrock | 6.52e-5 | 0.010686 | 3.48e-7 | **2.70e-7** |
+| Himmelblau | 0.001651 | 7.57e-7 | 5.89e-7 | **2.20e-7** |
+| Cross-in-tray | -2.062611 | -2.062611 | -1.790602 | **-2.062612** |
+| Griewank | 0.010349 | **6.15e-7** | 0.532604 | 0.007396 |
+| Rastrigin | 1.000197 | **4.95e-7** | 17.909202 | 8.44e-7 |
+| Ackley | 0.024964 | **8.00e-7** | 9.001093 | 5.33e-5 |
+| Easom | -0.999734 | -0.999999 | **-1.000000** | **-1.000000** |
+| Schwefel | 236.9398 | **2.59e-5** | 236.8767 | 236.8767 |
 
 Read it as the argument of the whole app. On the gentle terrains Nelder-Mead is extraordinary
 value — Sphere solved on 51 evaluations against the swarm's 6275. On Beale, Griewank, Rastrigin
-and Ackley it is the worst of the three, sometimes by four orders of magnitude, because it walks
-into the nearest dip and stops. The swarm never fails outright and never finishes either. The
-hybrid wins or ties on nine of the eleven.
+and Ackley it is among the worst, sometimes by four orders of magnitude, because it walks into the
+nearest dip and stops. The swarm never fails outright and never finishes either.
 
-**Schwefel is the honest exception: all three fail.** They converge on 236.88, which is the
-second-best basin — the whole point of the terrain is that its answer sits near a corner, far from
-where any of them naturally look. A visualiser where the recommended algorithm always wins would
-be teaching something false, and this row is the one that stops it.
+**Schwefel is the row that pays for the whole exercise.** Bat, Nelder-Mead and the hybrid all
+converge on 236.88 — the second-best basin — because the answer sits near a corner, far from where
+any of them naturally look. The bee colony reaches 2.59e-5, five orders of magnitude better, and
+the reason is the one phase the others do not have: scouts abandon a dead source and start again
+somewhere random, which is precisely how you leave a basin you should not be in.
+
+And it is still not the right answer everywhere. On Rosenbrock's narrow diagonal valley the bees
+are the worst of the four, because they move one coordinate at a time where a simplex walks
+straight. Four algorithms, four different ways to fail — which is the point of having four.
 
 ## Tech stack
 
@@ -356,6 +360,45 @@ on fewer evaluations than the swarm alone. The local search takes a few percent 
 At 0.1 units the refinement simplex is about **6 pixels** on a 600px canvas, and shrinks from
 there. It behaves exactly as intended and is very nearly invisible, which for a teaching tool is
 half a feature. Task 7b adds a zoom inset.
+
+## What the bee colony actually does (measured, task 16)
+
+Karaboga's Artificial Bee Colony was added because it has the one thing the Bat Algorithm lacks:
+**a way to give up.** A food source that resists `limit` attempts is abandoned outright and a
+scout drops a replacement anywhere in the domain. The swarm, once collapsed, has no such move.
+
+Measured over 25 seeds on an equal budget of 6275 evaluations. Mean best value, and how many
+seeds reached the optimum:
+
+| Terrain | Bat | Nelder-Mead | Hybrid | **Bees** | solved: bees / hybrid / bat |
+|---|---|---|---|---|---|
+| Sphere | 5.21e-5 | 5.63e-7 | 4.56e-7 | 5.26e-7 | 25 / 25 / 25 |
+| Three-hump camel | 5.24e-5 | 1.31e-1 | 5.79e-7 | **4.94e-7** | 25 / 25 / 25 |
+| Beale | 1.53e-1 | 9.95e-1 | 1.52e-1 | **7.20e-4** | 17 / 20 / 20 |
+| Rosenbrock | 1.31e-4 | **5.19e-7** | 5.18e-7 | 3.98e-3 | **7** / 25 / 25 |
+| Himmelblau | 1.61e-3 | 5.59e-7 | **5.48e-7** | 5.80e-7 | 25 / 25 / 14 |
+| Cross-in-tray | -2.06 | -1.81 | -2.06 | -2.06 | 25 / 25 / 25 |
+| Griewank | 2.22e-2 | 3.96e-1 | 2.16e-2 | **5.15e-5** | **25 / 2 / 1** |
+| Rastrigin | 6.21e-1 | 9.27 | 8.36e-1 | **4.54e-7** | **25 / 9 / 0** |
+| Ackley | 1.76e-2 | 1.71 | 5.54e-5 | **7.76e-7** | **25 / 25 / 0** |
+| Easom | -1.00 | -2.40e-1 | -1.00 | -1.00 | 25 / 25 / 25 |
+| Schwefel | 1.38e2 | 4.22e2 | 1.38e2 | **6.48e-4** | **22 / 7 / 0** |
+
+**It is the strongest of the four on every rugged terrain, and it is not close.** Griewank 25/25
+against the hybrid's 2. Rastrigin 25/25 against 9. Schwefel 22/25 against 7 — the terrain that at
+the default seed defeats all three of the others. On Rastrigin in the app it converges on 1260
+evaluations where the swarm spends 6275 and never arrives.
+
+**Its weakness is Rosenbrock**, and the mechanism is worth teaching: ABC perturbs *one coordinate
+at a time*, and Rosenbrock's valley is a narrow diagonal. Moving one axis at a time means
+zigzagging along it where a simplex walks straight. 7 seeds in 25 against Nelder-Mead's 25.
+
+So the four now fail in four different ways, which is the point of having four:
+
+- **Bat** — collapses onto one spot and cannot move again.
+- **Nelder-Mead** — walks into the nearest dip and squeezes onto a point there.
+- **Hybrid** — fixes the swarm's refinement but not its premature convergence.
+- **Bees** — restarts dead ends tirelessly, but crawls along a diagonal valley.
 
 ## Open questions
 

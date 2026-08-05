@@ -212,6 +212,44 @@ not at the size that makes it easy to judge.
 
 ---
 
+## 16. The Artificial Bee Colony
+
+Goal: A fourth algorithm, chosen because it fails differently from the other three.
+
+Description: Karaboga's ABC (2005) — employed bees working one source each, onlookers picking by
+roulette on the dance, and scouts abandoning any source that stops paying. That last phase is the
+reason to add it: it is the explicit give-up-and-restart the Bat Algorithm has no version of.
+Four details are easy to get wrong and must not be: only one coordinate is perturbed per
+candidate; the roulette runs on transformed fitness rather than the raw objective; the step size
+is dimensionless and needs no domain scaling; and at most one source is abandoned per cycle.
+Measure it against the other three before claiming anything about it.
+
+---
+
+## 17. Bees, and the hive
+
+Goal: The colony looks like a colony, and you can see a source dying before it is abandoned.
+
+Description: Draw the colony as bees rather than bats — built from parts, because a bee outline
+alone is an oval. Fade a source as its patience runs out, so the scout's restart reads as the end
+of something. Mark the known optimum with a hive while the colony is running, which means moving
+the optima out of the baked landscape layer and into the agent layer where algorithm-dependent
+things belong. The bee's colour must go through the palette validator, not the eye.
+
+---
+
+## 18. How each algorithm works, in the app
+
+Goal: Selecting an algorithm tells you what it does and where it fails.
+
+Description: A collapsible panel per algorithm: a paragraph of premise, a numbered list of what
+one iteration actually does, and a closing paragraph on its weakness. All four get one — giving
+the newest algorithm an explanation and leaving the others bare would be worse than none. Use a
+native `<details>` so it is collapsible, keyboard-reachable and screen-reader-correct without any
+JavaScript.
+
+---
+
 ## 12. Ship it: CI, deploy and README
 
 Goal: A stranger can clone the repo, run it, test it, and also just open the live URL.

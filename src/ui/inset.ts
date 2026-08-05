@@ -13,7 +13,7 @@
 
 import type { BenchmarkFunction } from "../core/functions";
 import type { OptimizerState } from "../core/types";
-import { drawSimplex } from "../render/agents";
+import { drawOptima, drawSimplex } from "../render/agents";
 import { insetWindowFits, insetWindowFor } from "../render/inset";
 import { renderLandscape } from "../render/landscape";
 import type { LandscapeLayer } from "../render/landscape";
@@ -94,6 +94,9 @@ export function createRefinementInset(size: number, dpr: number): RefinementInse
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.drawImage(layer.canvas, 0, 0);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Worth marking here too: when a refinement lands next to the real answer, the magnifier is
+      // the only place you can see how close it got.
+      drawOptima(ctx, fn.optima, layer.viewport, "ring");
       drawSimplex(ctx, simplex, layer.viewport);
 
       const width = layer.viewport.view.maxX - layer.viewport.view.minX;

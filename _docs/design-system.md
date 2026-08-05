@@ -40,6 +40,7 @@ Use only these. Do not introduce new colours without asking.
 | `--border` | `rgba(255,255,255,0.10)` | hairline rings on panels and controls |
 | `--bats` | `#d95926` | the bat swarm, and the Bat/Hybrid convergence line |
 | `--simplex` | `#199e70` | the Nelder-Mead simplex, and its convergence line |
+| `--bees` | `#e8b53a` | the bee colony, and its convergence line |
 | `--accent` | `#3987e5` | primary actions (Play), focus rings, selected states |
 | `--danger` | `#d03b3b` | destructive actions and errors |
 
@@ -98,9 +99,34 @@ pair above.
 - **Velocity vectors** — 1px lines in `rgba(217, 89, 38, 0.3)`, from the bat along its velocity.
   A supporting cue, so it stays quieter than the mark it annotates. At full opacity a converged
   swarm reads as a starburst that shouts louder than the data underneath it.
+- **Bees** — a `--bees` body **19px** long with two translucent wings and dark banding, turned to
+  face its last hop. Built from parts rather than one outline, because a bee's silhouette on its
+  own is an oval and reads as nothing; the **banding** is what identifies it, and it doubles as
+  the second channel, surviving greyscale and any colour vision. A source running out of patience
+  fades toward 45% opacity as its trial count climbs, so a scout abandoning it reads as the end
+  of something rather than a teleport out of nowhere.
+
+  **`--bees` is a documented override of the lightness band.** Its OKLCH L is 0.799 where the dark
+  band tops out at 0.67. Every yellow inside the band sits within ΔE 10.6 of `--bats` under normal
+  vision — below the hard floor of 15, meaning a viewer could not tell a bee from a bat — and
+  every yellow far enough from orange is above the band. The band exists to stop one series
+  dominating its siblings in a chart where they appear together; bees never share a screen with
+  bats or the simplex, so it is guarding against something that cannot happen here, while the
+  separation checks that *do* matter all pass (normal-vision ΔE 21.6, CVD and contrast clear).
+  Re-run `validate_palette.js` before touching any of these three hexes.
 - **Simplex** — `--simplex`, 2px edges with the three vertices as 5px dots, fill at 12% opacity.
-- **Known global optimum** — this is ground truth, not data: a hollow 10px ring in `--text` with
-  no fill. Annotations wear ink; only agents wear series colour.
+- **Known global optimum** — ground truth, not data: a hollow 10px ring in `--text` with no fill.
+  Annotations wear ink; only agents wear series colour.
+
+  **Under the bee colony it becomes a skep hive**, 22px, still in ink. This is the one place the
+  app lets an annotation change shape with the algorithm, and the tension is real: the optimum is
+  the same fact whichever search is running, so drawing it differently could imply otherwise. It
+  earns its place because a hive reads instantly as *the place the colony is trying to reach*, and
+  because it is only ever a change of shape — never of what is marked, never of colour. Do not
+  extend this to a third shape without a reason at least that good.
+
+  The optima are drawn by the **agent** layer, not baked into the landscape, precisely so they can
+  vary with the algorithm — and it means switching algorithm no longer repaints the landscape.
 
 Every mark gets a **1.5px `rgba(13,13,13,0.65)` outline**. The usual rule is a ring in the
 surface colour, but here the "surface" is a heatmap whose lightness changes underneath the
@@ -149,7 +175,14 @@ Describe each one once here; reuse it rather than inventing a variant.
 - **Readout** — a small label in `--text-muted` above a tabular-figures value in `--text`.
 - **Panel** — `--surface` background, 1px `--border` ring, 8px radius, 16px padding.
 - **Narrator** — panel with the phase name in 600 weight and one sentence in
-  `--text-secondary` below it.
+  `--text-secondary` below it. The dashed ring on the canvas marks whatever it is describing —
+  **except when that ring would be larger than 42% of the canvas.** A ring around the whole map
+  points at everything, which is the same as pointing at nothing; the bat swarm collapses so its
+  ring stays useful, while a bee colony stays scattered by design.
+- **How it works** — a collapsible `<details>` in the Setup panel, per algorithm: one paragraph of
+  premise, a numbered list of what one iteration does, and a closing paragraph headed *Where it
+  falls down*. That last part is not optional. An explanation that only lists strengths is
+  advertising, and this app's whole argument is that each method fails differently.
 - **Colour bar legend** — the sequential ramp as a gradient strip with min and max labelled.
 - **Refinement inset** — a panel that appears only while a local search is running: a magnified
   square of the landscape around the simplex, the triangle drawn on it, and a caption giving the

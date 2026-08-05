@@ -39,6 +39,15 @@ export const CANVAS_COLORS = {
   simplex: "#199e70",
   /** The triangle's interior. Faint enough that the landscape reads straight through it. */
   simplexFill: "rgba(25, 158, 112, 0.12)",
+  /**
+   * The bee colony. Honey amber, and a documented exception to the lightness band — see the
+   * "Agent marks" section of `_docs/design-system.md`.
+   */
+  bees: "#e8b53a",
+  /** The dark banding on a bee's body: a second channel that survives any colour vision. */
+  beeStripe: "#2a1e08",
+  /** Wings, translucent so the landscape shows through them. */
+  beeWing: "rgba(255, 255, 255, 0.55)",
   surface: "#1a1a19",
   text: "#ffffff",
   textMuted: "#898781",

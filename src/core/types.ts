@@ -15,10 +15,23 @@ export interface Evaluated {
   readonly value: number;
 }
 
-/** A population member. Velocity is here because the renderer can draw it. */
+/**
+ * A population member.
+ *
+ * `vx`/`vy` is the agent's last displacement — a genuine velocity for a bat, the last accepted
+ * hop for a bee. The renderer uses it to point the agent where it is going, and optionally to
+ * draw the motion itself.
+ */
 export interface Agent extends Evaluated {
   readonly vx: number;
   readonly vy: number;
+  /**
+   * How stale this agent is, from 0 (just improved) to 1 (about to be abandoned). Only
+   * optimizers that give up on a position and restart it elsewhere report this — it lets the
+   * renderer show exhaustion building up *before* the restart, rather than having agents
+   * teleport for no visible reason.
+   */
+  readonly exhaustion?: number;
 }
 
 /**
@@ -35,7 +48,7 @@ export interface Phase {
   readonly detail: string;
 }
 
-export type OptimizerId = "bat" | "nelder-mead" | "hybrid";
+export type OptimizerId = "bat" | "nelder-mead" | "hybrid" | "bee-colony";
 
 /**
  * `simplex-collapsed` is not a failure to report quietly: it is Nelder-Mead announcing that it

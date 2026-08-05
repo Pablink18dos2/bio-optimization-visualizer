@@ -16,6 +16,11 @@ const TAU = Math.PI * 2;
 // the pointed tips survive, and twenty-five of them still read as individuals on a 600px map.
 const BAT_WIDTH = 21;
 const BEST_BAT_WIDTH = 32;
+// A bee is built from parts rather than one outline, so it survives being a little smaller than
+// the bat — the banding is legible before the silhouette is.
+const BEE_WIDTH = 19;
+const BEST_BEE_WIDTH = 29;
+const HIVE_WIDTH = 22;
 const BEST_RADIUS = 7;
 const VERTEX_RADIUS = 5;
 const OUTLINE_WIDTH = 1.5;
@@ -59,6 +64,97 @@ function traceBat(ctx: CanvasRenderingContext2D, width: number): void {
   ctx.quadraticCurveTo(-0.56 * r, -0.4 * r, -0.19 * r, -0.2 * r);
   ctx.lineTo(-0.1 * r, -0.46 * r);
   ctx.closePath();
+}
+
+/**
+ * A bee, drawn nose-up around the origin, `width` across the wingspan.
+ *
+ * Built from parts rather than one outline, because a bee's silhouette alone is an oval and
+ * reads as nothing. What identifies it is the **banding** — and that banding is also the second
+ * channel the design system asks for, since it survives greyscale, colour blindness and a bad
+ * projector, none of which the amber does on its own.
+ */
+function drawBee(ctx: CanvasRenderingContext2D, width: number): void {
+  const r = width / 2;
+  const bodyHalfLength = 0.62 * r;
+  const bodyHalfWidth = 0.3 * r;
+
+  // Wings first, so the body sits on top of them.
+  ctx.fillStyle = CANVAS_COLORS.beeWing;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(side * 0.5 * r, -0.12 * r, 0.52 * r, 0.24 * r, side * -0.5, 0, TAU);
+    ctx.fill();
+  }
+
+  // Body: an oval along the direction of flight.
+  ctx.beginPath();
+  ctx.ellipse(0, 0, bodyHalfWidth, bodyHalfLength, 0, 0, TAU);
+  ctx.fillStyle = CANVAS_COLORS.bees;
+  ctx.fill();
+  ctx.lineWidth = OUTLINE_WIDTH;
+  ctx.strokeStyle = CANVAS_COLORS.markOutline;
+  ctx.stroke();
+
+  // Stripes, clipped to the body so they cannot spill over the edge.
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(0, 0, bodyHalfWidth, bodyHalfLength, 0, 0, TAU);
+  ctx.clip();
+  ctx.fillStyle = CANVAS_COLORS.beeStripe;
+  for (const offset of [0.02, 0.34]) {
+    ctx.fillRect(-bodyHalfWidth, offset * r, bodyHalfWidth * 2, 0.18 * r);
+  }
+  // The head, at the front.
+  ctx.fillRect(-bodyHalfWidth, -bodyHalfLength, bodyHalfWidth * 2, 0.3 * r);
+  ctx.restore();
+}
+
+/**
+ * A skep hive, marking where the answer actually is while the colony is out looking for it.
+ *
+ * Ground truth, so it wears ink rather than a series colour — the same rule the plain ring
+ * follows. Only the shape changes, and only for the bees.
+ */
+function drawHive(ctx: CanvasRenderingContext2D, x: number, y: number, width: number): void {
+  const r = width / 2;
+
+  ctx.save();
+  ctx.translate(x, y);
+
+  ctx.beginPath();
+  // Four stacked bands narrowing to a dome, the way a straw skep is coiled.
+  ctx.moveTo(-r, 0.62 * r);
+  ctx.lineTo(-0.94 * r, 0.2 * r);
+  ctx.quadraticCurveTo(-0.9 * r, -0.28 * r, -0.56 * r, -0.62 * r);
+  ctx.quadraticCurveTo(-0.24 * r, -0.92 * r, 0, -0.92 * r);
+  ctx.quadraticCurveTo(0.24 * r, -0.92 * r, 0.56 * r, -0.62 * r);
+  ctx.quadraticCurveTo(0.9 * r, -0.28 * r, 0.94 * r, 0.2 * r);
+  ctx.lineTo(r, 0.62 * r);
+  ctx.closePath();
+
+  ctx.fillStyle = CANVAS_COLORS.optimum;
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = CANVAS_COLORS.markOutline;
+  ctx.stroke();
+
+  // The coils, and the entrance at the bottom.
+  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = CANVAS_COLORS.markOutline;
+  for (const level of [0.18, -0.16, -0.5]) {
+    ctx.beginPath();
+    ctx.moveTo(-0.95 * r + Math.abs(level) * 0.35 * r, level * r);
+    ctx.lineTo(0.95 * r - Math.abs(level) * 0.35 * r, level * r);
+    ctx.stroke();
+  }
+
+  ctx.beginPath();
+  ctx.ellipse(0, 0.62 * r, 0.22 * r, 0.3 * r, 0, Math.PI, TAU);
+  ctx.fillStyle = CANVAS_COLORS.markOutline;
+  ctx.fill();
+
+  ctx.restore();
 }
 
 /**
@@ -106,10 +202,25 @@ export function headingOf(vx: number, vy: number): number | null {
 
 /**
  * The best-so-far marker wears the colour of whatever produced it — the swarm's orange under the
- * Bat Algorithm and the hybrid, the simplex's green under Nelder-Mead. Colour follows the entity.
+ * Bat Algorithm and the hybrid, the simplex's green under Nelder-Mead, honey amber under the bee
+ * colony. Colour follows the entity.
  */
 export function accentFor(optimizer: OptimizerId): string {
-  return optimizer === "nelder-mead" ? CANVAS_COLORS.simplex : CANVAS_COLORS.bats;
+  switch (optimizer) {
+    case "nelder-mead":
+      return CANVAS_COLORS.simplex;
+    case "bee-colony":
+      return CANVAS_COLORS.bees;
+    default:
+      return CANVAS_COLORS.bats;
+  }
+}
+
+/** Which creature, if any, this optimizer's population is drawn as. */
+export function glyphFor(optimizer: OptimizerId): "bat" | "bee" | null {
+  if (optimizer === "bee-colony") return "bee";
+  if (optimizer === "nelder-mead") return null;
+  return "bat";
 }
 
 export interface AgentDrawOptions {
@@ -117,6 +228,47 @@ export interface AgentDrawOptions {
   readonly showVelocity?: boolean;
   /** Ring the part of the picture the narrator is currently talking about. */
   readonly highlight?: boolean;
+  /** The function's known minima, marked as ground truth. */
+  readonly optima?: readonly { readonly x: number; readonly y: number }[];
+}
+
+/**
+ * Marks the known optima — ground truth, so ink rather than a series colour.
+ *
+ * Under the bee colony it is a hive, which is the one place the app lets an annotation change
+ * shape with the algorithm. The tension is real: the optimum is the same fact whichever search
+ * is running, and drawing it differently could imply otherwise. It earns its place because the
+ * hive reads instantly as *the place the colony is trying to get to*, and it is only ever a
+ * change of shape — never of what is being marked, and never of colour.
+ */
+export function drawOptima(
+  ctx: CanvasRenderingContext2D,
+  optima: readonly { readonly x: number; readonly y: number }[],
+  viewport: Viewport,
+  style: "ring" | "hive",
+): void {
+  for (const optimum of optima) {
+    const x = viewport.toScreenX(optimum.x);
+    const y = viewport.toScreenY(optimum.y);
+
+    if (style === "hive") {
+      drawHive(ctx, x, y, HIVE_WIDTH);
+      continue;
+    }
+
+    // Dark halo first, so a white ring still reads on the bright floor of a basin.
+    ctx.beginPath();
+    ctx.arc(x, y, 5.75, 0, TAU);
+    ctx.strokeStyle = CANVAS_COLORS.markOutline;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, TAU);
+    ctx.strokeStyle = CANVAS_COLORS.optimum;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
 }
 
 /** Which part of the picture a phase is about. */
@@ -126,7 +278,7 @@ export function focusForPhase(phaseId: string): PhaseFocus {
   if (phaseId.startsWith("nm-")) {
     return "simplex";
   }
-  if (phaseId.startsWith("bat-")) {
+  if (phaseId.startsWith("bat-") || phaseId.startsWith("bee-")) {
     return "swarm";
   }
   if (phaseId.startsWith("hybrid-")) {
@@ -172,6 +324,14 @@ function drawHighlight(
   }
   // A collapsed swarm has no radius of its own, and a ring of zero pixels highlights nothing.
   radius = Math.max(radius + 14, 20);
+
+  // Neither does a ring around the whole map. The bat swarm collapses within a few dozen
+  // iterations so its ring stays useful, but a bee colony is scattered across the domain by
+  // design and would be circled edge to edge for the whole run — which points at everything,
+  // which is the same as pointing at nothing.
+  if (radius > viewport.size * 0.42) {
+    return;
+  }
 
   ctx.save();
   ctx.beginPath();
@@ -301,15 +461,32 @@ export function drawAgents(
     drawVelocities(ctx, state, viewport);
   }
 
+  const creature = glyphFor(state.optimizer);
+
+  // Ground truth goes under the agents, so a bee crossing the hive is in front of it.
+  if (options.optima) {
+    drawOptima(ctx, options.optima, viewport, creature === "bee" ? "hive" : "ring");
+  }
+
   for (const agent of state.agents) {
-    drawBat(
-      ctx,
-      viewport.toScreenX(agent.x),
-      viewport.toScreenY(agent.y),
-      BAT_WIDTH,
-      headingOf(agent.vx, agent.vy),
-      CANVAS_COLORS.bats,
-    );
+    const x = viewport.toScreenX(agent.x);
+    const y = viewport.toScreenY(agent.y);
+    const heading = headingOf(agent.vx, agent.vy);
+
+    if (creature === "bee") {
+      // A source running out of patience fades as its trial count climbs, so the moment a scout
+      // abandons it reads as the end of something rather than a teleport out of nowhere.
+      ctx.save();
+      ctx.globalAlpha = 1 - 0.55 * (agent.exhaustion ?? 0);
+      ctx.translate(x, y);
+      if (heading !== null) {
+        ctx.rotate(heading);
+      }
+      drawBee(ctx, BEE_WIDTH);
+      ctx.restore();
+    } else {
+      drawBat(ctx, x, y, BAT_WIDTH, heading, CANVAS_COLORS.bats);
+    }
   }
 
   if (state.simplex) {
@@ -322,17 +499,30 @@ export function drawAgents(
   const bestX = viewport.toScreenX(state.best.x);
   const bestY = viewport.toScreenY(state.best.y);
 
-  // Under an optimizer with a swarm, the leader is a bat too — a circle there would say the best
-  // solution is a different kind of object from the thing that found it.
+  // Under an optimizer with a population, the leader is one of them — a circle there would say
+  // the best solution is a different kind of object from the thing that found it.
   const leader = state.agents.length > 0 ? findLeader(state) : null;
-  if (leader) {
+  let ringRadius = BEST_RADIUS;
+
+  if (leader && creature === "bee") {
+    ctx.save();
+    ctx.translate(bestX, bestY);
+    const heading = headingOf(leader.vx, leader.vy);
+    if (heading !== null) {
+      ctx.rotate(heading);
+    }
+    drawBee(ctx, BEST_BEE_WIDTH);
+    ctx.restore();
+    ringRadius = BEST_BEE_WIDTH / 2;
+  } else if (leader) {
     drawBat(ctx, bestX, bestY, BEST_BAT_WIDTH, headingOf(leader.vx, leader.vy), accent);
+    ringRadius = BEST_BAT_WIDTH / 2;
   } else {
     outlinedCircle(ctx, bestX, bestY, BEST_RADIUS, accent);
   }
 
   ctx.beginPath();
-  ctx.arc(bestX, bestY, (leader ? BEST_BAT_WIDTH / 2 : BEST_RADIUS) + 4, 0, TAU);
+  ctx.arc(bestX, bestY, ringRadius + 4, 0, TAU);
   ctx.lineWidth = 2;
   ctx.strokeStyle = accent;
   ctx.stroke();
